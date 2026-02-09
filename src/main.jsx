@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
 import "virtual:uno.css";
+import 'amfe-flexible'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
