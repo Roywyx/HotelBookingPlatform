@@ -1,14 +1,17 @@
-import './App.css'
-import Index from './pages/Index'
-import LoginTsx from './pages/login.tsx'
+import "./App.css";
+import { RouterProvider } from "react-router-dom";
+import router from "./router";
 
 function App() {
-
   return (
     <>
-    <LoginTsx/>
+      <>
+        <div className="app">
+          <RouterProvider router={router} />
+        </div>
+      </>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

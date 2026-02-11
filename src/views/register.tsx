@@ -113,7 +113,6 @@ export default function Register() {
                   { min: 8, message: "密码长度至少为8位" },
                 ]}
                 validateFirst
-
               />
 
               <ProFormText.Password

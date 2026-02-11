@@ -7,6 +7,7 @@ import {
   ProFormText,
 } from "@ant-design/pro-components";
 import { ConfigProvider, theme } from "antd";
+import { Link } from "react-router-dom";
 
 export default function Login() {
   const { token } = theme.useToken();
@@ -89,21 +90,18 @@ export default function Login() {
                 marginBlockEnd: 24,
               }}
             >
-              <ProFormCheckbox noStyle name="autoLogin">
+
+
+              <ProFormCheckbox style={{ float: "left"}} name="autoLogin">
                 自动登录
               </ProFormCheckbox>
-
-              {/* 忘记密码跳转页还没写，先放个a标签 */}
-
-              <a
-                style={{
-                  float: "right",
-                  color: "#162275",
-                  //token在ConfigProvider外部取得，调用token时只会取到默认值，故token在这里无法使用，暂时写死
-                }}
-              >
+              {/* 使用路由 Link 跳转注册和忘记密码页 */}
+              <Link to="/register" style={{ float: "left", color: "#162275" }}>
+                没有账号？去注册
+              </Link>
+              <Link to="/forgot" style={{ float: "right", color: "#162275" }}>
                 忘记密码
-              </a>
+              </Link>
             </div>
           </LoginForm>
         </div>
