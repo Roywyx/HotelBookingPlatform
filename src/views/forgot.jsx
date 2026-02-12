@@ -1,4 +1,4 @@
-import React, {useState } from "react";
+﻿import React, {useState } from "react";
 import {
   LockOutlined,
   MobileOutlined,
@@ -17,7 +17,7 @@ export default function Forgot() {
   const { token } = theme.useToken();
   const [form] = Form.useForm();
   const navigate = useNavigate();
-  const [submitText, setSubmitText] = useState("找回密码");
+  const [submitText, setSubmitText] = useState("修改密码");
 
   return (
     <ConfigProvider
@@ -53,9 +53,16 @@ export default function Forgot() {
                 // 当校验失败时弹出提示
                 message.error("表单验证未通过，请检查输入项并修改后重试");
               }}
+              
               submitter={{
                 render: (props, dom) => {
                   const submitButton = React.cloneElement(dom[1], {
+                    //新增按钮样式
+                    size: "large",
+                    variant: "solid",
+                    color: "primary",
+                    style: { width: 420, height: 40 },
+
                     children: submitText, // 动态文字
                   });
                   return submitButton;
@@ -64,7 +71,7 @@ export default function Forgot() {
             >
               <div style={{ textAlign: "center", marginBottom: 16 }}>
                 <img src="/HotelIcon.svg" alt="logo" style={{ height: 56 }} />
-                <h2 style={{ marginTop: 8 }}>易宿酒店 - 密码找回</h2>
+                <h2 style={{ marginTop: 8 }}>易宿酒店 - 修改密码</h2>
               </div>
 
               <ProFormText
@@ -73,7 +80,7 @@ export default function Forgot() {
                   size: "large",
                   prefix: <MobileOutlined className="prefixIcon" />,
                 }}
-                placeholder="手机号"
+                label="手机号"
                 rules={[
                   { required: true, message: "请输入手机号！" },
                   {
@@ -90,8 +97,8 @@ export default function Forgot() {
 
               <ProFormCaptcha
                 fieldProps={{ size: "large" }}
-                captchaProps={{ size: "large" }}
-                placeholder="请输入手机验证码"
+                captchaProps={{ size: "large", color: "default", variant: "filled" }}
+                label="验证码"
                 name="captcha"
                 rules={[{ required: true, message: "请输入验证码！" }]}
                 phoneName="phone"
@@ -149,7 +156,7 @@ export default function Forgot() {
                     );
                   },
                 }}
-                placeholder="密码"
+                label="密码"
                 rules={[
                   { required: true, message: "请输入新密码！" },
                   { min: 8, message: "密码长度至少为8位" },
@@ -163,7 +170,7 @@ export default function Forgot() {
                   size: "large",
                   prefix: <LockOutlined className="prefixIcon" />,
                 }}
-                placeholder="确认密码"
+                label="确认密码"
                 rules={[
                   { required: true, message: "请确认密码！" },
                   ({ getFieldValue }) => ({

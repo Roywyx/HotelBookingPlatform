@@ -1,4 +1,4 @@
-import React from "react";
+﻿import React from "react";
 import { LockOutlined, UserOutlined, MailOutlined, MobileOutlined, UserSwitchOutlined } from "@ant-design/icons";
 import {
   ProForm,
@@ -49,9 +49,16 @@ export default function Register() {
                 searchConfig: {
                   submitText: "注册",
                 },
+                submitButtonProps: {
+                  size: "large",
+                  variant: "solid",
+                  color: "primary",
+                  style: { width: 420, height: 40 },
+                },
                 render: (props, dom) => (
                   <div>
-                    {dom}
+                    {/*删除重置按钮，仅保留注册按钮 */}
+                    {dom[1]} 
                     <div style={{ marginTop: 12, textAlign: "center" }}>
                       已有账号？<a href="/login" style={{ color: "#162275" }}>去登录</a>
                     </div>
@@ -61,23 +68,39 @@ export default function Register() {
             >
               <div style={{ textAlign: "center", marginBottom: 16 }}>
                 <img src="/HotelIcon.svg" alt="logo" style={{ height: 56 }} />
-                <h2 style={{ marginTop: 8 }}>易宿酒店 - 注册</h2>
+                <h2 style={{ marginTop: 8 }}>易宿酒店 - 注册页面</h2>
               </div>
               <ProFormSelect
                 name="role"
-                label="请选择注册角色"
+                label="注册角色"
                 request={async () => [
                   { label: '商户', value: 'shopper' },
                   { label: '管理员', value: 'manager' },
                 ]}
-                placeholder="请选择注册角色"
                 rules={[{ required: true, message: '请选择您的角色!' }]}
                 fieldProps={{ size: "large", prefix: <UserSwitchOutlined className="prefixIcon" /> }}
               />
+
+              <ProFormText
+                name="phone"
+                fieldProps={{ size: "large", prefix: <MobileOutlined className="prefixIcon" /> }}
+                label="手机号"
+                rules={[
+                  { required: true, message: "请输入手机号！" },
+                  {
+                    validator: (_, value) => {
+                      if (!value) return Promise.resolve();
+                      const isValid = /^1\d{10}$/.test(value);
+                      return isValid ? Promise.resolve() : Promise.reject(new Error("请输入有效的手机号"));
+                    },
+                  },
+                ]}
+              />
+
               <ProFormText
                 name="username"
                 fieldProps={{ size: "large", prefix: <UserOutlined className="prefixIcon" /> }}
-                placeholder="用户名"
+                label="用户名"
                 rules={[{ required: true, message: "请输入用户名！" }]}
               />
 
@@ -107,7 +130,7 @@ export default function Register() {
                     return <div style={{ color: token.colorError }}>强度：弱</div>;
                   }
                 }}
-                placeholder="密码"
+                label="密码"
                 rules={[
                   { required: true, message: "请输入密码！" },
                   { min: 8, message: "密码长度至少为8位" },
@@ -118,7 +141,7 @@ export default function Register() {
               <ProFormText.Password
                 name="confirm"
                 fieldProps={{ size: "large", prefix: <LockOutlined className="prefixIcon" /> }}
-                placeholder="确认密码"
+                label="确认密码"
                 rules={[
                   { required: true, message: "请确认密码！" },
                   ({ getFieldValue }) => ({
@@ -132,48 +155,14 @@ export default function Register() {
                 ]}
               />
 
-              <ProFormText
-                name="email"
-                fieldProps={{ size: "large", prefix: <MailOutlined className="prefixIcon" /> }}
-                placeholder="邮箱"
-                rules={[
-                  { required: true, message: "请输入邮箱！" },
-
-                  {
-                    validator: (_, value) => {
-                      if (!value) return Promise.resolve();
-                      // 简单邮箱校验
-                      const isValid = /^\S+@\S+\.\S+$/.test(value);
-                      return isValid ? Promise.resolve() : Promise.reject(new Error("请输入有效的邮箱地址"));
-                    },
-                  },
-                ]}
-              />
-
-              <ProFormText
-                name="phone"
-                fieldProps={{ size: "large", prefix: <MobileOutlined className="prefixIcon" /> }}
-                placeholder="手机号"
-                rules={[
-                  { required: true, message: "请输入手机号！" },
-                  {
-                    validator: (_, value) => {
-                      if (!value) return Promise.resolve();
-                      const isValid = /^1\d{10}$/.test(value);
-                      return isValid ? Promise.resolve() : Promise.reject(new Error("请输入有效的手机号"));
-                    },
-                  },
-                ]}
-              />
-
               <ProFormCaptcha
                 fieldProps={{ size: "large" }}
-                captchaProps={{ size: "large" }}
-                placeholder="请输入手机验证码"
+                captchaProps={{ size: "large", color: "default", variant: "filled"}}
+                label="验证码"
                 name="captcha"
                 rules={[{ required: true, message: "请输入验证码！" }]}
                 phoneName="phone"
-                onGetCaptcha={async (phone?: string): Promise<string | void> => {
+                onGetCaptcha={async (phone: string): Promise<void> => {
                   const phoneValue = phone || form.getFieldValue("phone");
                   if (!phoneValue) {
                     message.error("请先填写手机号再获取验证码");
@@ -182,7 +171,6 @@ export default function Register() {
                   // 模拟发送验证码
                   await new Promise((res) => setTimeout(res, 1000));
                   message.success("验证码已发送");
-                  return "ok";
                 }}
               />
 
