@@ -44,8 +44,7 @@ export default function Login() {
                 navigate("/manager");
               }
               else if(value.userlabel==='merchant'){
-                navigate("/merchant");
-
+                navigate("/merchant?path=/welcome");
               }
             }}
           >
