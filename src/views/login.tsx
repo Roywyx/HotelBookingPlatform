@@ -5,6 +5,7 @@ import {
   ProConfigProvider,
   ProFormCheckbox,
   ProFormText,
+  ProFormSelect
 } from "@ant-design/pro-components";
 import { ConfigProvider, theme } from "antd";
 import { Link, useNavigate } from "react-router-dom";
@@ -35,14 +36,30 @@ export default function Login() {
             logo="/HotelIcon.svg"
             title="易宿酒店"
             subTitle="欢迎登录"
-            onFinish={async () => {
-              navigate("/merchant?path=/welcome");
-              return true;
+            onFinish={async (value) => {
+              console.log(value)
+
+              //后续根据接口返回数据判断
+              if (value.userlabel==='manager') {
+                navigate("/manager");
+              }
+              else if(value.userlabel==='merchant'){
+                navigate("/merchant");
+
+              }
             }}
-            // onFinishFailed={() => {
-            //   navigate("/merchant?path=/welcome");
-            // }}
           >
+            <ProFormSelect
+              name="userlabel"
+              label="用户类型"
+              request={async () => [
+                { label: '管理员', value: 'manager' },
+                { label: '商户', value: 'merchant' },
+              ]}
+              placeholder="用户类型"
+              rules={[{ required: true, message: '用户类型' }]}
+            />
+            
             <ProFormText
               name="username"
               fieldProps={{
@@ -99,7 +116,7 @@ export default function Login() {
             >
 
 
-              <ProFormCheckbox style={{ float: "left"}} name="autoLogin">
+              <ProFormCheckbox style={{ float: "left" }} name="autoLogin">
                 自动登录
               </ProFormCheckbox>
               {/* 使用路由 Link 跳转注册和忘记密码页 */}
