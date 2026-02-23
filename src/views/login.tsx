@@ -1,4 +1,4 @@
-//商家和管理员登录页面
+﻿//商家和管理员登录页面
 import { LockOutlined, UserOutlined } from "@ant-design/icons";
 import {
   LoginForm,
@@ -7,10 +7,11 @@ import {
   ProFormText,
 } from "@ant-design/pro-components";
 import { ConfigProvider, theme } from "antd";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 export default function Login() {
   const { token } = theme.useToken();
+  const navigate = useNavigate();
 
   return (
     <ConfigProvider
@@ -34,15 +35,21 @@ export default function Login() {
             logo="/HotelIcon.svg"
             title="易宿酒店"
             subTitle="欢迎登录"
-            onFinish={async () => true}
+            onFinish={async () => {
+              navigate("/merchant?path=/welcome");
+              return true;
+            }}
+            // onFinishFailed={() => {
+            //   navigate("/merchant?path=/welcome");
+            // }}
           >
             <ProFormText
               name="username"
               fieldProps={{
                 size: "large",
                 prefix: <UserOutlined className="prefixIcon" />,
+                placeholder: "用户名",
               }}
-              placeholder="用户名"
               rules={[
                 {
                   required: true,
@@ -55,6 +62,7 @@ export default function Login() {
               fieldProps={{
                 size: "large",
                 prefix: <LockOutlined className="prefixIcon" />,
+                placeholder: "密码",
                 strengthText: "密码应包含数字、字母和特殊字符，且长度至少为8个字符",
                 statusRender: (value) => {
                   const text = value || "";
@@ -77,7 +85,6 @@ export default function Login() {
                   return <div style={{ color: token.colorError }}>强度：弱</div>;
                 },
               }}
-              placeholder="密码"
               rules={[
                 {
                   required: true,
