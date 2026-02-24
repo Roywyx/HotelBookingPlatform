@@ -23,9 +23,9 @@ type HotelFormFieldsProps = {
 
 const HOTEL_TAG_OPTIONS = [
   { value: '近地铁', label: '近地铁', color: 'gold' },
-  { value: '含早餐', label: '含早餐', color: 'lime' },
+  { value: '含早餐', label: '含早餐', color: 'yellow' },
   { value: '免费停车', label: '免费停车', color: 'green' },
-  { value: '亲子友好', label: '亲子友好', color: 'cyan' },
+  { value: '有洗衣房', label: '有洗衣房', color: 'cyan' },
   { value: '商务出行', label: '商务出行', color: 'blue' },
 ];
 
