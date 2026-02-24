@@ -93,6 +93,9 @@ const List: React.FC = (pageid) => {
     } else if (pageid === 'rejected') {
       return defaultList.filter(hotel => hotel.state === '2');
     }
+    else {
+      return [];
+    }
   });
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
@@ -172,7 +175,7 @@ const List: React.FC = (pageid) => {
   const showHotelDrawer = (hotel: HotelItem) => {
     setDrawerMode('edit');
     setDrawerTitle('酒店信息');
-    console.log('hotellist', hotelList);
+    // console.log('hotellist', hotelList);
     setHotelDetail(hotel);
     setDrawerOpen(true);
   };
@@ -180,55 +183,66 @@ const List: React.FC = (pageid) => {
   const handlePublish = async () => {
     const values = await form.validateFields();
     //后续根据接口返回数据更新酒店状态
-    console.log('hotelList:', hotelList);
+    // console.log('hotelList:', hotelList);
     const updatedList = defaultList.map(hotel => {
       if (hotel.hotel_id === values.hotel_id) {
         return { ...hotel, state: '1', reject_ins: '' };
       }
       return hotel;
     });
-    console.log('Before setHotelList, updatedList:', hotelList, defaultList);
-    defaultList = updatedList;
-    setHotelList(updatedList);
-    console.log('After setHotelList, updatedList:', hotelList, defaultList);
+    console.log('Before setHotelList, defaultList:', defaultList);
+
+    // console.log(defaultList===updatedList)
+    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
+
+    defaultList = [...updatedList];
+    console.log('After setHotelList, defaultList:', defaultList);
+
     handleDrawerClose();
-    location.pathname = location.pathname; // 刷新当前页面以更新列表显示
+    // location.pathname = location.pathname; // 刷新当前页面以更新列表显示
   };
+
   const handleReject = async () => {
 
     const values = await form.validateFields();
-    console.log('handleReject called', form.getFieldsValue().reject_ins);
-
     //后续根据接口返回数据更新酒店状态
-    console.log('hotelList:', hotelList);
+    // console.log('hotelList:', hotelList);
     const updatedList = defaultList.map(hotel => {
       if (hotel.hotel_id === values.hotel_id) {
         return { ...hotel, state: '2', reject_ins: values.reject_ins };
       }
       return hotel;
     });
-    console.log('Before setHotelList, updatedList:', hotelList, defaultList);
-    defaultList = updatedList;
-    setHotelList(updatedList);
-    console.log('After setHotelList, updatedList:', hotelList, defaultList);
+    console.log('Before setHotelList, defaultList:', defaultList);
+
+    // console.log(defaultList===updatedList)
+    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
+
+    defaultList = [...updatedList];
+    console.log('After setHotelList, defaultList:', defaultList);
+    setRejectOpen(false);
     handleDrawerClose();
-    location.pathname = location.pathname; // 刷新当前页面以更新列表显示
   };
   const handleDown = async () => {
     const values = await form.validateFields();
     //后续根据接口返回数据更新酒店状态
-    console.log('hotelList:', hotelList);
+    // console.log('hotelList:', hotelList);
     const updatedList = defaultList.map(hotel => {
       if (hotel.hotel_id === values.hotel_id) {
         return { ...hotel, state: '0', reject_ins: '' };
       }
       return hotel;
     });
-    console.log('Before setHotelList, updatedList:', hotelList, defaultList);
-    defaultList = updatedList;
-    setHotelList(updatedList);
-    console.log('After setHotelList, updatedList:', hotelList, defaultList);
+    console.log('Before setHotelList, defaultList:', defaultList);
+
+    // console.log(defaultList===updatedList)
+    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
+
+    defaultList = [...updatedList];
+    console.log('After setHotelList, defaultList:', defaultList);
+
     handleDrawerClose();
+    // location.pathname = location.pathname; // 刷新当前页面以更新列表显示
   };
   const handleDrawerClose = () => {
     setDrawerOpen(false);
@@ -381,7 +395,7 @@ const List: React.FC = (pageid) => {
             <Col span={24} key={hotel.hotel_id}>
               <div ref={index === 0 ? firstCardRef : undefined}>
                 <Card
-                  title={hotel.name}
+                  title={`${hotel.name} ${hotel.state === '0' ? '（待审核）' : hotel.state === '1' ? '（已发布）' : '（已驳回）'}`}
                   variant="borderless"
                   extra={
                     <Space size="large">
