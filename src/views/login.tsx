@@ -55,7 +55,9 @@ export default function Login() {
                 { label: '管理员', value: 'manager' },
                 { label: '商户', value: 'merchant' },
               ]}
-              placeholder="用户类型"
+              fieldProps={{
+                placeholder: "用户类型",
+              }}
               rules={[{ required: true, message: '用户类型' }]}
             />
             

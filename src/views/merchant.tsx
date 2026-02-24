@@ -9,111 +9,234 @@
 import {
   ProConfigProvider,
   ProLayout,
+  ProCard,
+  StatisticCard,
 } from '@ant-design/pro-components';
 import {
   Button,
+  Badge,
+  Calendar,
   ConfigProvider,
   Pagination,
   Dropdown,
-  Input,
-  theme,
   FloatButton,
   Empty,
   Drawer,
   Form,
   Row,
   Col,
-  Select,
   Space,
   Card,
   Progress,
   Modal,
+  message, 
 } from 'antd';
+import type { BadgeProps, CalendarProps } from 'antd';
+import type { StatisticProps } from '@ant-design/pro-components';
+import type { UploadFile } from 'antd/es/upload/interface';
+import type { Dayjs } from 'dayjs';
 import React, { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HotelDetails from '../data/hotelDetails.json';
+import HotelFormFields from '../components/HotelFormFields';
 
 type HotelItem = {
   hotel_id: number;
   name: string;
-  img: string;
+  name_en: string;
+  img: string[];
   address: string;
   star: number;
   time: string;
-  price: string;
+  tags?: string[];
   state: string;
   introduce?: string;
   reject_ins?: string;
+  room_types?: { type: string; price: string; total: string }[];
 };
 const primaryColor = '#162275';
 
-const menuRoutes = [
-  {
-    path: '/welcome',
-    name: '欢迎',
-    icon: <SmileFilled />,
-    component: './Welcome',
-  },
-  {
-    path: '/admin',
-    name: '管理页',
-    icon: <CrownFilled />,
-    access: 'canAdmin',
-    component: './Admin',
-  },
-  {
-    name: '列表页',
-    icon: <TabletFilled />,
-    path: '/list',
-    component: './ListTableList',
-  },
-];
-
-const defaultProps = {
-  route: {
-    path: '/',
-    routes: menuRoutes,
-  },
+const STATUS_MAP: Record<string, { label: string; percent: number; color: string }> = {
+  //待审核0  已发布1 驳回2
+  '0': { label: '待审核', percent: 50, color: '#faad14' },
+  '1': { label: '已发布', percent: 100, color: '#52c41a' },
+  '2': { label: '已驳回', percent: 1, color: '#ff4d4f' },
 };
 
-const SearchInput = () => {
-  const { token } = theme.useToken();
+// 后期接上后端接口后，getCachedHotelDetails函数可以替换为实际的API调用
+// 当前实现会优先使用localStorage中的数据，如果没有则使用json文件中的初始数据
+const getCachedHotelDetails = (): HotelItem[] => {
+  const defaultList = HotelDetails as HotelItem[];
+  if (typeof window === 'undefined') {
+    return defaultList;
+  }
+  const cached = localStorage.getItem('hotel_list');
+  if (cached) {
+    try {
+      const parsed = JSON.parse(cached);
+      if (Array.isArray(parsed)) {
+        return parsed as HotelItem[];
+      }
+    } catch {
+      return defaultList;
+    }
+  }
+  return defaultList;
+};
+
+const buildUploadFileList = (img?: string[]): UploadFile[] => {
+  if (!img || img.length === 0) return [];
+  return img.map((url, index) => ({
+    uid: `-${index + 1}`,
+    name: `hotel-image-${index + 1}`,
+    status: 'done',
+    url,
+  }));
+};
+
+const getUploadUrls = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => {
+        if (typeof item === 'string') return item;
+        const file = item as UploadFile & { response?: { url?: string } };
+        return file.url || file.response?.url || file.thumbUrl || '';
+      })
+      .filter((url) => Boolean(url));
+  }
+  if (typeof value === 'string') return [value];
+  return [];
+};
+const renderStatus = (state: string) => {
+  const { label, percent, color } = STATUS_MAP[state]
   return (
-    <div
-      key="SearchOutlined"
-      aria-hidden
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        marginInlineEnd: 24,
-      }}
-      onMouseDown={(e) => {
-        e.stopPropagation();
-        e.preventDefault();
-      }}
-    >
-      <Input
-        style={{
-          borderRadius: 4,
-          marginInlineEnd: 12,
-          backgroundColor: token.colorBgTextHover,
-        }}
-        prefix={
-          <SearchOutlined
-            style={{
-              color: '#162275',
-            }}
-          />
-        }
-        placeholder="搜索方案"
-        variant="borderless"
-      />
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <Progress style={{ flex: 1, margin: 0 }} percent={percent} strokeColor={color} />
+      <span>{label}</span>
     </div>
   );
 };
 
+const HotelCard: React.FC<{
+  hotel: HotelItem;
+  extra?: React.ReactNode;
+  showStatus?: boolean;
+}> = ({ hotel, extra, showStatus = true }) => {
+  return (
+    <Card title={hotel.name} variant="borderless" extra={extra}>
+      <div>{hotel.address}</div>
+      <div>星级：{hotel.star}</div>
+      <div>开业时间：{hotel.time}</div>
+      {showStatus ? renderStatus(hotel.state) : null}
+      {hotel.reject_ins ? (
+        <div style={{ color: '#ff4d4f' }}>驳回原因: {hotel.reject_ins}</div>
+      ) : null}
+    </Card>
+  );
+};
+
+const defaultProps = {
+  route: {
+    path: '/',
+    routes: [
+      {
+        path: '/welcome',
+        name: '欢迎',
+        icon: <SmileFilled />,
+        component: './Welcome',
+      },
+      {
+        path: '/admin',
+        name: '管理页',
+        icon: <CrownFilled />,
+        access: 'canAdmin',
+        component: './Admin',
+      },
+      {
+        name: '列表页',
+        icon: <TabletFilled />,
+        path: '/list',
+        component: './ListTableList',
+      },
+    ],
+  },
+};
+
+// const SearchInput = () => {
+//   const { token } = theme.useToken();
+//   return (
+//     <div
+//       key="SearchOutlined"
+//       aria-hidden
+//       style={{
+//         display: 'flex',
+//         alignItems: 'center',
+//         marginInlineEnd: 24,
+//       }}
+//       onMouseDown={(e) => {
+//         e.stopPropagation();
+//         e.preventDefault();
+//       }}
+//     >
+//       <Input
+//         style={{
+//           borderRadius: 4,
+//           marginInlineEnd: 12,
+//           backgroundColor: token.colorBgTextHover,
+//         }}
+//         prefix={
+//           <SearchOutlined
+//             style={{
+//               color: '#162275',
+//             }}
+//           />
+//         }
+//         placeholder="搜索方案"
+//         variant="borderless"
+//       />
+//     </div>
+//   );
+// };
+
 const WelcomeContent = () => {
-  return <div>欢迎页内容</div>;
+  const { Divider } = StatisticCard;
+  const hotelList = getCachedHotelDetails();
+  const totalCount = hotelList.length;
+  const draftCount = hotelList.filter((hotel) => hotel.state === '0').length;
+  const successCount = hotelList.filter((hotel) => hotel.state === '1').length;
+  const errorCount = hotelList.filter((hotel) => hotel.state === '2').length;
+    return (
+    <StatisticCard.Group>
+      <StatisticCard
+        statistic={{
+          title: '全部',
+          value: totalCount,
+        }}
+      />
+      <Divider />
+      <StatisticCard
+        statistic={{
+          title: '待审核',
+          value: draftCount,
+          status: 'warning',
+        }}
+      />
+      <StatisticCard
+        statistic={{
+          title: '已驳回',
+          value: errorCount,
+          status: 'error',
+        }}
+      />
+      <StatisticCard
+        statistic={{
+          title: '已发布',
+          value: successCount,
+          status: 'success',
+        }}
+      />
+    </StatisticCard.Group>
+  );
 };
 
 const AdminContent: React.FC = () => {
@@ -123,24 +246,7 @@ const AdminContent: React.FC = () => {
   const listAreaRef = useRef<HTMLDivElement | null>(null);
   const [cardHeight, setCardHeight] = useState(160);
   const [availableHeight, setAvailableHeight] = useState<number | null>(null);
-  const [hotelList, setHotelList] = useState<HotelItem[]>(() => {
-    const defaultList = HotelDetails as HotelItem[];
-    if (typeof window === 'undefined') {
-      return defaultList;
-    }
-    const cached = localStorage.getItem('hotel_list');
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
-          return parsed as HotelItem[];
-        }
-      } catch {
-        return defaultList;
-      }
-    }
-    return defaultList;
-  });
+  const [HotelDetails, setHotelDetails] = useState<HotelItem[]>(getCachedHotelDetails);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
   const [editingHotel, setEditingHotel] = useState<HotelItem | null>(null);
@@ -148,7 +254,15 @@ const AdminContent: React.FC = () => {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [form] = Form.useForm();
-  const pagedHotels = hotelList.slice(
+  const [messageApi, contextHolder] = message.useMessage();
+  const { Statistic } = StatisticCard;
+
+  const [activeStatus, setActiveStatus] = useState<string>('all');
+  const filteredHotels = activeStatus === 'all'
+    ? HotelDetails
+    : HotelDetails.filter((hotel) => hotel.state === activeStatus);
+  
+  const pagedHotels = filteredHotels.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
   );
@@ -156,7 +270,10 @@ const AdminContent: React.FC = () => {
   useEffect(() => {
     if (!drawerOpen) return;
     if (editingHotel) {
-      form.setFieldsValue(editingHotel);
+      form.setFieldsValue({
+        ...editingHotel,
+        img: buildUploadFileList(editingHotel.img),
+      });
     } else {
       form.resetFields();
     }
@@ -173,7 +290,7 @@ const AdminContent: React.FC = () => {
       const nextSize = Math.max(1, remainder >=  perCard ? full + 1 : full);
       setPageSize(nextSize);
       setCurrentPage((prev) => {
-        const maxPage = Math.max(1, Math.ceil(hotelList.length / nextSize));
+        const maxPage = Math.max(1, Math.ceil(filteredHotels.length / nextSize));
         return Math.min(prev, maxPage);
       });
     };
@@ -182,7 +299,7 @@ const AdminContent: React.FC = () => {
     return () => {
       window.removeEventListener('resize', updatePageSize);
     };
-  }, [cardHeight, availableHeight, hotelList.length]);
+  }, [cardHeight, availableHeight, filteredHotels.length]);
 
   //测量第一个卡片的高度和列表区域的可用高度，以动态调整分页大小，并在组件卸载时清理观察器以避免内存泄漏
   useEffect(() => {
@@ -229,24 +346,39 @@ const AdminContent: React.FC = () => {
   };
 
   const handleDrawerSubmit = (values: Omit<HotelItem, 'hotel_id'>) => {
+    const normalizedRoomTypes =
+      values.room_types?.map((room) => ({
+        type: room.type ?? '',
+        price: room.price ?? '',
+        total: room.total ?? '',
+      })) ?? [];
+    const normalizedTags =
+      values.tags?.filter((tag): tag is string => typeof tag === 'string' && tag.trim() !== '') ??
+      [];
+    const nextValues = {
+      ...values,
+      img: getUploadUrls((values as { img?: unknown }).img),
+      room_types: normalizedRoomTypes,
+      tags: normalizedTags,
+    };
     if (drawerMode === 'edit' && editingHotel) {
-      setHotelList((prev) =>
+      setHotelDetails((prev) =>
         prev.map((hotel) =>
           hotel.hotel_id === editingHotel.hotel_id
-            ? { ...hotel, ...values, hotel_id: editingHotel.hotel_id }
+            ? { ...hotel, ...nextValues, hotel_id: editingHotel.hotel_id }
             : hotel,
         ),
       );
       return;
     }
-    setHotelList((prev) => {
+    setHotelDetails((prev) => {
       const nextId =
         prev.length > 0 ? Math.max(...prev.map((hotel) => hotel.hotel_id)) + 1 : 1;
       return [
         ...prev,
         {
           hotel_id: nextId,
-          ...values,
+          ...nextValues,
         },
       ];
     });
@@ -265,8 +397,8 @@ const AdminContent: React.FC = () => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    localStorage.setItem('hotel_list', JSON.stringify(hotelList));
-  }, [hotelList]);
+    localStorage.setItem('hotel_list', JSON.stringify(HotelDetails));
+  }, [HotelDetails]);
 
   // 二次确认删除对话框设置
   const showModal = (hotelId: number) => {
@@ -275,7 +407,7 @@ const AdminContent: React.FC = () => {
   };
   const handleDelete = () => {
     if (pendingDeleteId !== null) {
-      setHotelList((prev) => prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId));
+      setHotelDetails((prev) => prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId));
     }
     setDeleteOpen(false);
     setPendingDeleteId(null);
@@ -286,6 +418,7 @@ const AdminContent: React.FC = () => {
   };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 112px)', paddingBottom: 52 }}>
+      {contextHolder}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <FloatButton 
           icon={<PlusCircleOutlined style={{ display: 'flex',alignItems: 'center'}} />} 
@@ -313,79 +446,7 @@ const AdminContent: React.FC = () => {
         }}
       >
         <Form form={form} layout="vertical" requiredMark>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="name"
-                label="酒店名称"
-                rules={[{ required: true, message: '请输入酒店名称' }]}
-              >
-                <Input placeholder="请输入酒店名称" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="address"
-                label="地址"
-                rules={[{ required: true, message: '请输入地址' }]}
-              >
-                <Input placeholder="请输入地址" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="price"
-                label="价格区间"
-                rules={[{ required: true, message: '请输入价格区间' }]}
-              >
-                <Input placeholder="请输入价格区间" />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="star"
-                label="星级"
-                rules={[{ required: true, message: '请选择星级' }]}
-              >
-                <Select
-                  placeholder="请选择星级"
-                  options={[
-                    { label: '1星', value: 1 },
-                    { label: '2星', value: 2 },
-                    { label: '3星', value: 3 },
-                    { label: '4星', value: 4 },
-                    { label: '5星', value: 5 },
-                    { label: '6星', value: 6 },
-                    { label: '7星', value: 7 },
-                  ]}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="time"
-                label="开业时间"
-                rules={[{ required: true, message: '请输入开业时间' }]}
-              >
-                <Input placeholder="请输入开业时间" />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item
-                name="introduce"
-                label="简介"
-                rules={[{ required: true, message: '请输入简介' }]}
-              >
-                <Input.TextArea rows={4}/>
-              </Form.Item>
-            </Col>
-          </Row>
+          <HotelFormFields form={form} editable messageApi={messageApi} />
           <Row justify="center">
             <Space size="large">
               <Button onClick={handleSubmit} type="primary">
@@ -396,6 +457,49 @@ const AdminContent: React.FC = () => {
           </Row>
         </Form>
       </Drawer>
+      <ProCard
+        style={{ marginBottom: 16 }}
+        tabs={{
+          onChange: (key) => {
+            setActiveStatus(key);
+          },
+          items: [
+            { key: 'all', title: '全部', value: HotelDetails.length, total: true },
+            {
+              key: '0',
+              status: 'warning',
+              title: '待审核',
+              value: HotelDetails.filter((hotel) => hotel.state === '0').length,
+            },
+            {
+              key: '2',
+              status: 'error',
+              title: '已驳回',
+              value: HotelDetails.filter((hotel) => hotel.state === '2').length,
+            },
+            {
+              key: '1',
+              status: 'success',
+              title: '已发布',
+              value: HotelDetails.filter((hotel) => hotel.state === '1').length,
+            },
+          ].map((item) => ({
+            key: item.key,
+            style: { width: '100%' },
+            label: (
+              <Statistic
+                layout="vertical"
+                title={item.title}
+                value={item.value}
+                status={item.status as StatisticProps['status']}
+                style={{
+                  width: 120,
+                  borderInlineEnd: item.total ? '1px solid #f0f0f0' : undefined,
+                }}
+              />),
+          })),
+        }}
+      />
       <div
         ref={listAreaRef}
         style={{ flex: 1, overflow: 'hidden', paddingBottom: 16 }}
@@ -405,9 +509,8 @@ const AdminContent: React.FC = () => {
             // 酒店卡片列表展示
             <Col span={24} key={hotel.hotel_id}>
               <div ref={index === 0 ? firstCardRef : undefined}>
-                <Card
-                  title={hotel.name}
-                  variant="borderless"
+                <HotelCard
+                  hotel={hotel}
                   extra={
                     <Space size="large">
                       <Button
@@ -430,29 +533,7 @@ const AdminContent: React.FC = () => {
                       </Button>
                     </Space>
                   }
-                >
-                  <div>{hotel.address}</div>
-                  <div>星级：{hotel.star}</div>
-                  <div>价格：{hotel.price} 元</div>
-                  {(() => {
-                    const statusMap: Record<string, { label: string; percent: number; color: string }> = {
-                      '0': { label: '未发布', percent: 50, color: '#faad14' },
-                      '1': { label: '已发布', percent: 100, color: '#52c41a' },
-                      '3': { label: '已驳回', percent: 0, color: '#ff4d4f' },
-                    };
-                    const { label, percent, color } = statusMap[hotel.state]
-                    return (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                        <Progress
-                          style={{ flex: 1, margin: 0 }}
-                          percent={percent}
-                          strokeColor={color}
-                        />
-                        <span>{label}</span>
-                      </div>
-                    );
-                  })()}
-                </Card>
+                />
               </div>
             </Col>
           ))}
@@ -472,7 +553,7 @@ const AdminContent: React.FC = () => {
           align="center"
           current={currentPage}
           pageSize={pageSize}
-          total={hotelList.length}
+          total={filteredHotels.length}
           onChange={(page) => {
             setCurrentPage(page);
           }}
@@ -491,7 +572,92 @@ const AdminContent: React.FC = () => {
   );  
 };
 const ListContent = () => {
-  return <div>管理页内容</div>;
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const publishedHotels = getCachedHotelDetails().filter((hotel) => hotel.state === '1');
+  const getListData = (value: Dayjs) => {
+    let listData: { type: string; content: string }[] = [];
+    switch (value.date()) {
+      case 8:
+        listData = [
+          { type: 'warning', content: '库存紧张' },
+        ];
+        break;
+      case 10:
+        listData = [
+          { type: 'warning', content: '库存紧张' },
+        ];
+        break;
+      case 15:
+        listData = [
+          { type: 'error', content: '已满房' },
+        ];
+        break;
+      default:
+    }
+    return listData || [];
+  };
+
+  const dateCellRender = (value: Dayjs) => {
+    const listData = getListData(value);
+    return (
+      <ul style={{ margin: 0, padding: 0, listStyle: 'none' }}>
+        {listData.map((item) => (
+          <li key={item.content}>
+            <span
+              style={{
+                display: 'block',
+                width: '100%',
+                overflow: 'hidden',
+                fontSize: 12,
+                whiteSpace: 'nowrap',
+                textOverflow: 'ellipsis',
+              }}
+            >
+              <Badge status={item.type as BadgeProps['status']} text={item.content} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  const cellRender: CalendarProps<Dayjs>['cellRender'] = (current, info) => {
+    if (info.type === 'date') {
+      return dateCellRender(current);
+    }
+    return info.originNode;
+  };
+
+  return (
+    <div style={{ paddingBottom: 52 }}>
+      <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
+        {publishedHotels.map((hotel) => (
+          <Col span={24} key={hotel.hotel_id}>
+            <HotelCard 
+            hotel={hotel} 
+            showStatus={false}
+            extra={
+              <Button
+                type="text"
+                style={{ color: '#162275'}}
+                onClick={() => {
+                  setExpandedId((prev) =>
+                    prev === hotel.hotel_id ? null : hotel.hotel_id,
+                  );
+                }}
+              >查看详情
+              </Button>
+            } />
+            {expandedId === hotel.hotel_id ? (
+              <div style={{ marginTop: 12 }}>
+                <Calendar cellRender={cellRender} />
+              </div>
+            ) : null}
+          </Col>
+        ))}
+      </Row>
+    </div>
+  );
 };
 
 export default () => {
@@ -582,12 +748,13 @@ export default () => {
             }}
             contentStyle={{
               height: 'calc(100vh - 64px - 40px)',
-              overflow: 'hidden',
+              // 只有列表页允许滚动，其他页面禁止滚动以保持界面整洁
+              overflow: pathname.startsWith('/list') ? 'auto' : 'hidden',
             }}
             avatarProps={{
               src: 'https://gw.alipayobjects.com/zos/antfincdn/efFD%24IOql2/weixintupian_20170331104822.jpg',
               size: 'small',
-              title: <span style={{ color: primaryColor }}>七妮妮</span>,
+              title: <span style={{ color: primaryColor }}>商户</span>,
               render: (props, dom) => {
                 return (
                   <Dropdown
@@ -610,7 +777,7 @@ export default () => {
               },
             }}
 
-            //手机端或页面宽度小于1400时，隐藏搜索框
+            /*//手机端或页面宽度小于1400时，隐藏搜索框
             actionsRender={(props) => {
               if (props.isMobile || !document.body.clientWidth) return [];
               if (props.layout !== 'side' && document.body.clientWidth < 1400) 
@@ -618,7 +785,7 @@ export default () => {
                     <SearchInput />
                 ];
               else return undefined;
-            }}
+            }}*/
             //页脚内容
             footerRender={() => (
               <div
@@ -684,4 +851,3 @@ export default () => {
     </div>
   );
 };
-

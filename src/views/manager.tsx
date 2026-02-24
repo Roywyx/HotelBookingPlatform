@@ -32,18 +32,21 @@ import {
 import React, { useEffect, useState, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HotelDetails from '../data/hotelDetails.json';
+import HotelFormFields from '../components/HotelFormFields';
 
 type HotelItem = {
   hotel_id: number;
   name: string;
-  img: string;
+  name_en: string;
+  img: string[];
   address: string;
   star: number;
   time: string;
-  price: string;
+  tags?: string[];
   state: string;
   introduce?: string;
   reject_ins?: string;
+  room_types?: { type: string; price: string; total: string }[];
 };
 const primaryColor = '#162275';
 
@@ -250,7 +253,7 @@ const List: React.FC = (pageid) => {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    localStorage.setItem('hotel_list', JSON.stringify(hotelList));
+    localStorage.setItem('hotel_list', JSON.stringify(defaultList));
   }, [hotelList]);
 
   // 二次确认删除对话框设置
@@ -278,96 +281,26 @@ const List: React.FC = (pageid) => {
         }}
       >
         <Form form={form} layout="vertical" requiredMark>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="name"
-                label="酒店名称"
-              >
-                <Input style={{ pointerEvents: 'none' }} placeholder="请输入酒店名称" readOnly />
-              </Form.Item>
-            </Col>
-            <Col span={12} style={{ display: 'none' }} >
-              <Form.Item
-                name="hotel_id"
-                label="酒店ID"
-              >
-                <Input style={{ pointerEvents: 'none' }} placeholder="请输入酒店ID" readOnly />
-              </Form.Item>
-              <Form.Item
-                name="state"
-                label="酒店状态"
-              >
-                <Input style={{ pointerEvents: 'none' }} placeholder="请输入酒店状态" readOnly />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="address"
-                label="地址"
-              >
-                <Input style={{ pointerEvents: 'none' }} placeholder="请输入地址" readOnly />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="price"
-                label="价格区间"
-              >
-                <Input style={{ pointerEvents: 'none' }} placeholder="请输入价格区间" readOnly />
-              </Form.Item>
-            </Col>
-            <Col span={12}>
-              <Form.Item
-                name="star"
-                label="星级"
-              >
-                <Select
-                  placeholder=""
-                  options={[
-                    { label: '⭐', value: 1 },
-                    { label: '⭐⭐', value: 2 },
-                    { label: '⭐⭐⭐', value: 3 },
-                    { label: '⭐⭐⭐⭐', value: 4 },
-                    { label: '⭐⭐⭐⭐⭐', value: 5 },
-                    { label: '⭐⭐⭐⭐⭐⭐', value: 6 },
-                    { label: '7星', value: 7 },
-                  ]}
-                  open={false}
-                  style={{ pointerEvents: 'none' }}
-                />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={12}>
-              <Form.Item
-                name="time"
-                label="开业时间"
-              >
-                <Input placeholder="" readOnly style={{ pointerEvents: 'none', userSelect: 'none' }} />
-              </Form.Item>
-            </Col>
-          </Row>
-          <Row gutter={16}>
-            <Col span={24}>
-              <Form.Item
-                name="introduce"
-                label="简介"
-              >
-                <Input.TextArea rows={4} readOnly style={{ pointerEvents: 'none', userSelect: 'none' }} />
-              </Form.Item>
-              <Form.Item
-                name="reject_ins"
-                label="驳回原因"
-                style={{ display: state === '2' ? 'block' : 'none' }}
-              >
-                <Input.TextArea rows={4} readOnly style={{ pointerEvents: 'none', userSelect: 'none', color: 'red' }} />
-              </Form.Item>
-            </Col>
-          </Row>
+          <Form.Item name="hotel_id" style={{ display: 'none' }}>
+            <Input readOnly />
+          </Form.Item>
+          <Form.Item name="state" style={{ display: 'none' }}>
+            <Input readOnly />
+          </Form.Item>
+          <div style={{ pointerEvents: 'none' }}>
+            <HotelFormFields form={form} showUpload={false} />
+          </div>
+          <Form.Item
+            name="reject_ins"
+            label="驳回原因"
+            style={{ display: state === '2' ? 'block' : 'none' }}
+          >
+            <Input.TextArea
+              rows={4}
+              readOnly
+              style={{ pointerEvents: 'none', userSelect: 'none', color: 'red' }}
+            />
+          </Form.Item>
           <Row justify="center">
             <Space size="large">
               <Button onClick={handlePublish} color="green" variant="solid" style={{ display: state === '0' ? 'block' : 'none' }}>
