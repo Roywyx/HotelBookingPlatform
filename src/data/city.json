@@ -1,0 +1,37 @@
+[
+  {
+    "cardid": "国内",
+    "data": [
+      { "label": "北京", "value": "beijing" },
+      { "label": "上海", "value": "shanghai" },
+      { "label": "广州", "value": "guangzhou" },
+      { "label": "深圳", "value": "shenzhen" },
+      { "label": "杭州", "value": "hangzhou" }
+    ]
+  },
+  {
+    "cardid": "海外",
+    "data": [
+      { "label": "日本", "value": "japan" },
+      { "label": "韩国", "value": "korea" },
+      { "label": "美国", "value": "usa" },
+      { "label": "英国", "value": "uk" },
+      { "label": "法国", "value": "france" }
+    ]
+  },
+   {
+    "cardid": "else",
+    "data": [
+      { "label": "北京", "value": "beijing" },
+      { "label": "上海", "value": "shanghai" },
+      { "label": "广州", "value": "guangzhou" },
+      { "label": "深圳", "value": "shenzhen" },
+      { "label": "杭州", "value": "hangzhou" },
+      { "label": "日本", "value": "japan" },
+      { "label": "韩国", "value": "korea" },
+      { "label": "美国", "value": "usa" },
+      { "label": "英国", "value": "uk" },
+      { "label": "法国", "value": "france" }
+    ]
+  }
+]
