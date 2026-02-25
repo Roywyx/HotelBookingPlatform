@@ -1,3 +1,5 @@
+//渲染酒店表单字段的组件，包含酒店基本信息、房型与价格、标签选择以及图片上传功能。
+//支持编辑和查看模式。根据 editable 属性控制字段是否可编辑，并使用 messageApi 提供用户反馈。
 import React from 'react';
 import { CloseOutlined, InboxOutlined } from '@ant-design/icons';
 import {

@@ -13,26 +13,23 @@ import {
 import {
   Button,
   ConfigProvider,
-  Pagination,
   Dropdown,
   Input,
   theme,
-  FloatButton,
   Empty,
   Drawer,
   Form,
   Row,
   Col,
-  Select,
   Space,
-  Card,
-  Progress,
   Modal,
 } from 'antd';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HotelDetails from '../data/hotelDetails.json';
 import HotelFormFields from '../components/HotelFormFields';
+import HotelInfoCard from '../components/HotelInfoCard';
+import AutoPagedList from '../components/AutoPagedList';
 
 type HotelItem = {
   hotel_id: number;
@@ -79,12 +76,6 @@ const menuRoutes = [
 
 let defaultList = HotelDetails as HotelItem[];
 const List: React.FC = (pageid) => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(4);
-  const firstCardRef = useRef<HTMLDivElement | null>(null);
-  const listAreaRef = useRef<HTMLDivElement | null>(null);
-  const [cardHeight, setCardHeight] = useState(160);
-  const [availableHeight, setAvailableHeight] = useState<number | null>(null);
   const [hotelList, setHotelList] = useState<HotelItem[]>(() => {
     if (pageid === 'all') {
       return defaultList;
@@ -108,10 +99,6 @@ const List: React.FC = (pageid) => {
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [form] = Form.useForm();
   const state = Form.useWatch('state', form);
-  const pagedHotels = hotelList.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -121,58 +108,6 @@ const List: React.FC = (pageid) => {
       form.resetFields();
     }
   }, [drawerOpen, editingHotel, form]);
-
-  // 计算每页显示的酒店数量，基于可用高度和单个卡片高度动态调整分页大小，并在窗口大小变化时重新计算
-  useEffect(() => {
-    const updatePageSize = () => {
-      const height =
-        availableHeight ?? (window.innerHeight - 64 - 40 - 120);
-      const perCard = Math.max(1, Math.ceil(cardHeight));
-      const full = Math.floor(height / perCard);
-      const remainder = height - full * perCard;
-      const nextSize = Math.max(1, remainder >= perCard ? full + 1 : full);
-      setPageSize(nextSize);
-      setCurrentPage((prev) => {
-        const maxPage = Math.max(1, Math.ceil(hotelList.length / nextSize));
-        return Math.min(prev, maxPage);
-      });
-    };
-    updatePageSize();
-    window.addEventListener('resize', updatePageSize);
-    return () => {
-      window.removeEventListener('resize', updatePageSize);
-    };
-  }, [cardHeight, availableHeight, hotelList.length]);
-
-  //测量第一个卡片的高度和列表区域的可用高度，以动态调整分页大小，并在组件卸载时清理观察器以避免内存泄漏
-  useEffect(() => {
-    if (!firstCardRef.current) return;
-    const observer = new ResizeObserver(() => {
-      const rect = firstCardRef.current?.getBoundingClientRect();
-      if (rect?.height) {
-        setCardHeight(rect.height + 16);
-      }
-    });
-    observer.observe(firstCardRef.current);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  //测量列表区域的剩余可用高度
-  useEffect(() => {
-    if (!listAreaRef.current) return;
-    const observer = new ResizeObserver(() => {
-      const height = listAreaRef.current?.clientHeight;
-      if (height) {
-        setAvailableHeight(height);
-      }
-    });
-    observer.observe(listAreaRef.current);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
 
 
   const showHotelDrawer = (hotel: HotelItem) => {
@@ -318,75 +253,42 @@ const List: React.FC = (pageid) => {
           </Row>
         </Form>
       </Drawer>
-      <div
-        ref={listAreaRef}
-        style={{ flex: 1, overflow: 'hidden', paddingBottom: 16 }}
+      <AutoPagedList
+        items={hotelList}
+        getKey={(hotel) => hotel.hotel_id}
+        renderItem={(hotel) => (
+          <HotelInfoCard
+            hotel={hotel}
+            title={`${hotel.name} ${hotel.state === '0' ? '（待审核）' : hotel.state === '1' ? '（已发布）' : '（已驳回）'}`}
+            detailLevel="compact"
+            showStatus={false}
+            actions={[
+              {
+                key: 'view',
+                label: '查看酒店信息',
+                onClick: () => {
+                  showHotelDrawer(hotel);
+                },
+              },
+            ]}
+          />
+        )}
+      />
+      <Modal
+        title="确认驳回"
+        open={rejectOpen}
+        onOk={handleReject}
+        onCancel={handleCancel}
+        okType="danger"
       >
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          {pagedHotels.map((hotel, index) => (
-            // 酒店卡片列表展示
-            <Col span={24} key={hotel.hotel_id}>
-              <div ref={index === 0 ? firstCardRef : undefined}>
-                <Card
-                  title={`${hotel.name} ${hotel.state === '0' ? '（待审核）' : hotel.state === '1' ? '（已发布）' : '（已驳回）'}`}
-                  variant="borderless"
-                  extra={
-                    <Space size="large">
-                      <Button
-                        type="text"
-                        style={{ color: '#162275', padding: 10 }}
-                        onClick={() => {
-                          showHotelDrawer(hotel);
-                        }}
-                      >
-                        查看酒店信息
-                      </Button>
-                    </Space>
-                  }
-                >
-                  <div>{hotel.address}</div>
-                  <div style={{ color: '#ff4d4f' }} >{hotel.reject_ins ? `驳回原因: ${hotel.reject_ins}` : ''}</div>
-                </Card>
-              </div>
-            </Col>
-          ))}
-        </Row>
-      </div>
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 40,
-          paddingTop: 16,
-        }}
-      >
+        <p>确认驳回该酒店信息吗？此操作不可撤销。</p>
+        <Form form={form} layout="vertical">
+          <Form.Item name="reject_ins" rules={[{ required: true, message: '请输入驳回理由' }]}>
+            <Input type="text" placeholder='请输入驳回理由' name="reject_ins" />
+          </Form.Item>
+        </Form>
 
-        <Pagination
-          align="center"
-          current={currentPage}
-          pageSize={pageSize}
-          total={hotelList.length}
-          onChange={(page) => {
-            setCurrentPage(page);
-          }}
-        />
-        <Modal
-          title="确认驳回"
-          open={rejectOpen}
-          onOk={handleReject}
-          onCancel={handleCancel}
-          okType="danger"
-        >
-          <p>确认驳回该酒店信息吗？此操作不可撤销。</p>
-          <Form form={form} layout="vertical">
-            <Form.Item name="reject_ins" rules={[{ required: true, message: '请输入驳回理由' }]}>
-              <Input type="text" placeholder='请输入驳回理由' name="reject_ins" />
-            </Form.Item>
-          </Form>
-
-        </Modal>
-      </div>
+      </Modal>
     </div>
   );
 };

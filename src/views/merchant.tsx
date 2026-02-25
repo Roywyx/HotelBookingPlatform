@@ -5,6 +5,9 @@
   CrownFilled,
   SmileFilled,
   TabletFilled,
+  ArrowDownOutlined,
+  ArrowUpOutlined,
+  LikeOutlined,
 } from '@ant-design/icons';
 import {
   ProConfigProvider,
@@ -17,7 +20,6 @@ import {
   Badge,
   Calendar,
   ConfigProvider,
-  Pagination,
   Dropdown,
   FloatButton,
   Empty,
@@ -27,18 +29,22 @@ import {
   Col,
   Space,
   Card,
-  Progress,
   Modal,
   message, 
+  Statistic,
+  Typography,
+  Flex,
 } from 'antd';
-import type { BadgeProps, CalendarProps } from 'antd';
+import type { BadgeProps, CalendarProps,FlexProps } from 'antd';
 import type { StatisticProps } from '@ant-design/pro-components';
 import type { UploadFile } from 'antd/es/upload/interface';
 import type { Dayjs } from 'dayjs';
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import HotelDetails from '../data/hotelDetails.json';
 import HotelFormFields from '../components/HotelFormFields';
+import HotelInfoCard from '../components/HotelInfoCard';
+import AutoPagedList from '../components/AutoPagedList';
 
 type HotelItem = {
   hotel_id: number;
@@ -55,13 +61,6 @@ type HotelItem = {
   room_types?: { type: string; price: string; total: string }[];
 };
 const primaryColor = '#162275';
-
-const STATUS_MAP: Record<string, { label: string; percent: number; color: string }> = {
-  //待审核0  已发布1 驳回2
-  '0': { label: '待审核', percent: 50, color: '#faad14' },
-  '1': { label: '已发布', percent: 100, color: '#52c41a' },
-  '2': { label: '已驳回', percent: 1, color: '#ff4d4f' },
-};
 
 // 后期接上后端接口后，getCachedHotelDetails函数可以替换为实际的API调用
 // 当前实现会优先使用localStorage中的数据，如果没有则使用json文件中的初始数据
@@ -107,34 +106,6 @@ const getUploadUrls = (value: unknown): string[] => {
   if (typeof value === 'string') return [value];
   return [];
 };
-const renderStatus = (state: string) => {
-  const { label, percent, color } = STATUS_MAP[state]
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-      <Progress style={{ flex: 1, margin: 0 }} percent={percent} strokeColor={color} />
-      <span>{label}</span>
-    </div>
-  );
-};
-
-const HotelCard: React.FC<{
-  hotel: HotelItem;
-  extra?: React.ReactNode;
-  showStatus?: boolean;
-}> = ({ hotel, extra, showStatus = true }) => {
-  return (
-    <Card title={hotel.name} variant="borderless" extra={extra}>
-      <div>{hotel.address}</div>
-      <div>星级：{hotel.star}</div>
-      <div>开业时间：{hotel.time}</div>
-      {showStatus ? renderStatus(hotel.state) : null}
-      {hotel.reject_ins ? (
-        <div style={{ color: '#ff4d4f' }}>驳回原因: {hotel.reject_ins}</div>
-      ) : null}
-    </Card>
-  );
-};
-
 const defaultProps = {
   route: {
     path: '/',
@@ -199,53 +170,79 @@ const defaultProps = {
 // };
 
 const WelcomeContent = () => {
+  const {Title,Paragraph} = Typography;
   const { Divider } = StatisticCard;
   const hotelList = getCachedHotelDetails();
   const totalCount = hotelList.length;
   const draftCount = hotelList.filter((hotel) => hotel.state === '0').length;
   const successCount = hotelList.filter((hotel) => hotel.state === '1').length;
   const errorCount = hotelList.filter((hotel) => hotel.state === '2').length;
-    return (
-    <StatisticCard.Group>
-      <StatisticCard
-        statistic={{
-          title: '全部',
-          value: totalCount,
-        }}
-      />
-      <Divider />
-      <StatisticCard
-        statistic={{
-          title: '待审核',
-          value: draftCount,
-          status: 'warning',
-        }}
-      />
-      <StatisticCard
-        statistic={{
-          title: '已驳回',
-          value: errorCount,
-          status: 'error',
-        }}
-      />
-      <StatisticCard
-        statistic={{
-          title: '已发布',
-          value: successCount,
-          status: 'success',
-        }}
-      />
-    </StatisticCard.Group>
+  return (
+    <Flex gap="middle" vertical>
+      <Typography>
+        <Title>Welcome</Title>
+        <Paragraph>欢迎使用易宿酒店管理系统</Paragraph>
+      </Typography>
+      <StatisticCard.Group style={{ marginBottom: 32 }}>
+        <StatisticCard
+          statistic={{
+            title: '全部',
+            value: totalCount,
+          }}
+        />
+        <Divider />
+        <StatisticCard
+          statistic={{
+            title: '审核中',
+            value: draftCount,
+            status: 'warning',
+          }}
+        />
+        <StatisticCard
+          statistic={{
+            title: '审核通过',
+            value: successCount,
+            status: 'success',
+          }}
+        />
+        <StatisticCard
+          statistic={{
+            title: '不通过',
+            value: errorCount,
+            status: 'error',
+          }}
+        />
+      </StatisticCard.Group>
+      <Card
+        variant='outlined'
+        style={{ minHeight: 200, display: 'flex' }}
+        styles={{ body: { display: 'flex', alignItems: 'center', flex: 1 } }}
+      >
+        <Row gutter={32} style={{ width: '100%' }} align="middle">
+          <Col span={11}>
+            {/* 后续将收入改为通过后端数据即时计算，目前为模拟数据 */}
+            <Statistic title="当日收入（元）" value={26850} />
+          </Col>
+          <Col flex="none">
+          </Col>
+          <Col span={11}>
+            <Statistic
+              title="客流量变化"
+              value={2.5}
+              precision={2}
+              valueStyle={{ color: '#cf1322' }}
+              prefix={<ArrowUpOutlined />}
+              suffix="%"
+            />
+          </Col>
+        </Row>
+      </Card>
+
+    </Flex>
   );
 };
 
 const AdminContent: React.FC = () => {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(4);
-  const firstCardRef = useRef<HTMLDivElement | null>(null);
-  const listAreaRef = useRef<HTMLDivElement | null>(null);
-  const [cardHeight, setCardHeight] = useState(160);
-  const [availableHeight, setAvailableHeight] = useState<number | null>(null);
   const [HotelDetails, setHotelDetails] = useState<HotelItem[]>(getCachedHotelDetails);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
@@ -261,89 +258,19 @@ const AdminContent: React.FC = () => {
   const filteredHotels = activeStatus === 'all'
     ? HotelDetails
     : HotelDetails.filter((hotel) => hotel.state === activeStatus);
-  
-  const pagedHotels = filteredHotels.slice(
-    (currentPage - 1) * pageSize,
-    currentPage * pageSize,
-  );
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    if (editingHotel) {
+  //该函数用于同步表单数据，如果是编辑模式则填充当前酒店信息，如果是创建模式则重置表单
+  const syncDrawerForm = (hotel?: HotelItem | null) => {
+    if (hotel) {
       form.setFieldsValue({
-        ...editingHotel,
-        img: buildUploadFileList(editingHotel.img),
+        ...hotel,
+        img: buildUploadFileList(hotel.img),
       });
-    } else {
-      form.resetFields();
+      return;
     }
-  }, [drawerOpen, editingHotel, form]);
-
-  // 计算每页显示的酒店数量，基于可用高度和单个卡片高度动态调整分页大小，并在窗口大小变化时重新计算
-  useEffect(() => {
-    const updatePageSize = () => {
-      const height =
-        availableHeight ?? (window.innerHeight - 64 - 40 - 120);
-      const perCard = Math.max(1, Math.ceil(cardHeight));
-      const full = Math.floor(height / perCard);
-      const remainder = height - full * perCard;
-      const nextSize = Math.max(1, remainder >=  perCard ? full + 1 : full);
-      setPageSize(nextSize);
-      setCurrentPage((prev) => {
-        const maxPage = Math.max(1, Math.ceil(filteredHotels.length / nextSize));
-        return Math.min(prev, maxPage);
-      });
-    };
-    updatePageSize();
-    window.addEventListener('resize', updatePageSize);
-    return () => {
-      window.removeEventListener('resize', updatePageSize);
-    };
-  }, [cardHeight, availableHeight, filteredHotels.length]);
-
-  //测量第一个卡片的高度和列表区域的可用高度，以动态调整分页大小，并在组件卸载时清理观察器以避免内存泄漏
-  useEffect(() => {
-    if (!firstCardRef.current) return;
-    const observer = new ResizeObserver(() => {
-      const rect = firstCardRef.current?.getBoundingClientRect();
-      if (rect?.height) {
-        setCardHeight(rect.height + 16);
-      }
-    });
-    observer.observe(firstCardRef.current);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  //测量列表区域的剩余可用高度
-  useEffect(() => {
-    if (!listAreaRef.current) return;
-    const observer = new ResizeObserver(() => {
-      const height = listAreaRef.current?.clientHeight;
-      if (height) {
-        setAvailableHeight(height);
-      }
-    });
-    observer.observe(listAreaRef.current);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const showDrawer = () => {
-    setDrawerMode('create');
-    setDrawerTitle('新建酒店');
-    setEditingHotel(null);
-    setDrawerOpen(true);
+    form.resetFields();
   };
 
-  const showEditDrawer = (hotel: HotelItem) => {
-    setDrawerMode('edit');
-    setDrawerTitle('编辑酒店');
-    setEditingHotel(hotel);
-    setDrawerOpen(true);
-  };
 
   const handleDrawerSubmit = (values: Omit<HotelItem, 'hotel_id'>) => {
     const normalizedRoomTypes =
@@ -383,44 +310,18 @@ const AdminContent: React.FC = () => {
       ];
     });
   };
-
-  const handleSubmit = async () => {
-    const values = await form.validateFields();
-    handleDrawerSubmit(values);
-    handleDrawerClose();
-    form.resetFields();
-  };
-
-  const handleDrawerClose = () => {
-    setDrawerOpen(false);
-  };
-
+  //当酒店列表发生变化时，将最新的列表数据存储到localStorage中
   useEffect(() => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('hotel_list', JSON.stringify(HotelDetails));
   }, [HotelDetails]);
 
-  // 二次确认删除对话框设置
-  const showModal = (hotelId: number) => {
-    setPendingDeleteId(hotelId);
-    setDeleteOpen(true);
-  };
-  const handleDelete = () => {
-    if (pendingDeleteId !== null) {
-      setHotelDetails((prev) => prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId));
-    }
-    setDeleteOpen(false);
-    setPendingDeleteId(null);
-  };
-  const handleCancel = () => {
-    setDeleteOpen(false);
-    setPendingDeleteId(null);
-  };
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 112px)', paddingBottom: 52 }}>
       {contextHolder}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
         <FloatButton 
+          //浮动按钮，点击新建酒店
           icon={<PlusCircleOutlined style={{ display: 'flex',alignItems: 'center'}} />} 
           type="primary"
           style={{
@@ -430,14 +331,20 @@ const AdminContent: React.FC = () => {
           height: 45,
           }}
           tooltip={<div>新建酒店</div>}
-          onClick={showDrawer}
+          onClick={() => {
+            setDrawerMode('create');
+            setDrawerTitle('新建酒店');
+            setEditingHotel(null);
+            syncDrawerForm(null);
+            setDrawerOpen(true);
+          }}
         />
       </div>
       <Drawer
         title={drawerTitle}
         placement="bottom"
         height={720}
-        onClose={handleDrawerClose}
+        onClose={() => setDrawerOpen(false)}
         open={drawerOpen}
         styles={{
           body: {
@@ -449,15 +356,36 @@ const AdminContent: React.FC = () => {
           <HotelFormFields form={form} editable messageApi={messageApi} />
           <Row justify="center">
             <Space size="large">
-              <Button onClick={handleSubmit} type="primary">
+              <Button
+                onClick={async () => {
+                  const values = await form.validateFields();
+                  handleDrawerSubmit(values);
+                  setDrawerOpen(false);
+                  form.resetFields();
+                }}
+                type="primary"
+              >
                 提交
               </Button>
-              <Button onClick={handleDrawerClose}>取消</Button>
+              <Button onClick={() => setDrawerOpen(false)}>取消</Button>
             </Space>
           </Row>
         </Form>
       </Drawer>
+      <style>
+        {`
+          .status-tabs .ant-tabs-nav-wrap,
+          .status-tabs .ant-tabs-nav-list {
+            width: 100%;
+          }
+          .status-tabs .ant-tabs-tab {
+            flex: 1;
+            justify-content: center;
+          }
+        `}
+      </style>
       <ProCard
+        className="status-tabs"
         style={{ marginBottom: 16 }}
         tabs={{
           onChange: (key) => {
@@ -468,21 +396,22 @@ const AdminContent: React.FC = () => {
             {
               key: '0',
               status: 'warning',
-              title: '待审核',
+              title: '审核中',
               value: HotelDetails.filter((hotel) => hotel.state === '0').length,
-            },
-            {
-              key: '2',
-              status: 'error',
-              title: '已驳回',
-              value: HotelDetails.filter((hotel) => hotel.state === '2').length,
             },
             {
               key: '1',
               status: 'success',
-              title: '已发布',
+              title: '审核通过',
               value: HotelDetails.filter((hotel) => hotel.state === '1').length,
             },
+            {
+              key: '2',
+              status: 'error',
+              title: '不通过',
+              value: HotelDetails.filter((hotel) => hotel.state === '2').length,
+            },
+
           ].map((item) => ({
             key: item.key,
             style: { width: '100%' },
@@ -492,79 +421,58 @@ const AdminContent: React.FC = () => {
                 title={item.title}
                 value={item.value}
                 status={item.status as StatisticProps['status']}
-                style={{
-                  width: 120,
-                  borderInlineEnd: item.total ? '1px solid #f0f0f0' : undefined,
-                }}
+                style={{width: 120,}}
               />),
           })),
         }}
       />
-      <div
-        ref={listAreaRef}
-        style={{ flex: 1, overflow: 'hidden', paddingBottom: 16 }}
-      >
-        <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
-          {pagedHotels.map((hotel, index) => (
-            // 酒店卡片列表展示
-            <Col span={24} key={hotel.hotel_id}>
-              <div ref={index === 0 ? firstCardRef : undefined}>
-                <HotelCard
-                  hotel={hotel}
-                  extra={
-                    <Space size="large">
-                      <Button
-                        type="text"
-                        style={{ color: '#162275', padding: 10 }}
-                        onClick={() => {
-                          showEditDrawer(hotel);
-                        }}
-                      >
-                        编辑
-                      </Button>
-                      <Button
-                        type="text"
-                        style={{ color: '#162275', padding: 10}}
-                        onClick={() => {
-                          showModal(hotel.hotel_id);
-                        }}
-                      >
-                        删除
-                      </Button>
-                    </Space>
-                  }
-                />
-              </div>
-            </Col>
-          ))}
-        </Row>
-      </div>
-      <div
-        style={{
-          position: 'fixed',
-          left: 0,
-          right: 0,
-          bottom: 40,
-          paddingTop: 16,
-        }}
-      >
-          
-        <Pagination
-          align="center"
-          current={currentPage}
-          pageSize={pageSize}
-          total={filteredHotels.length}
-          onChange={(page) => {
-            setCurrentPage(page);
-          }}
-        />
-
-      </div>
+      <AutoPagedList
+        items={filteredHotels}
+        getKey={(hotel) => hotel.hotel_id}
+        renderItem={(hotel) => (
+          <HotelInfoCard
+            hotel={hotel}
+            actions={[
+              {
+                key: 'edit',
+                label: '编辑',
+                onClick: () => {
+                  setDrawerMode('edit');
+                  setDrawerTitle('编辑酒店');
+                  setEditingHotel(hotel);
+                  syncDrawerForm(hotel);
+                  setDrawerOpen(true);
+                },
+              },
+              {
+                key: 'delete',
+                label: '删除',
+                onClick: () => {
+                  setPendingDeleteId(hotel.hotel_id);
+                  setDeleteOpen(true);
+                },
+              },
+            ]}
+          />
+        )}
+      />
       <Modal
+        // 二次确认删除对话框设置
         title="确认删除"
         open={deleteOpen}
-        onOk={handleDelete}
-        onCancel={handleCancel}
+        onOk={() => {
+          if (pendingDeleteId !== null) {
+            setHotelDetails((prev) =>
+              prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId),
+            );
+          }
+          setDeleteOpen(false);
+          setPendingDeleteId(null);
+        }}
+        onCancel={() => {
+          setDeleteOpen(false);
+          setPendingDeleteId(null);
+        }}
       >
         <p>确认删除该酒店信息吗？此操作不可撤销。</p>
       </Modal>
@@ -633,21 +541,21 @@ const ListContent = () => {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         {publishedHotels.map((hotel) => (
           <Col span={24} key={hotel.hotel_id}>
-            <HotelCard 
-            hotel={hotel} 
-            showStatus={false}
-            extra={
-              <Button
-                type="text"
-                style={{ color: '#162275'}}
-                onClick={() => {
-                  setExpandedId((prev) =>
-                    prev === hotel.hotel_id ? null : hotel.hotel_id,
-                  );
-                }}
-              >查看详情
-              </Button>
-            } />
+            <HotelInfoCard
+              hotel={hotel}
+              showStatus={false}
+              actions={[
+                {
+                  key: 'toggle',
+                  label: '查看详情',
+                  onClick: () => {
+                    setExpandedId((prev) =>
+                      prev === hotel.hotel_id ? null : hotel.hotel_id,
+                    );
+                  },
+                },
+              ]}
+            />
             {expandedId === hotel.hotel_id ? (
               <div style={{ marginTop: 12 }}>
                 <Calendar cellRender={cellRender} />
