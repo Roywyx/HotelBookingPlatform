@@ -8,7 +8,7 @@ import Manager from "../views/manager";
 import Merchant from "../views/merchant";
 import Menu from "../views/users/menu";
 import Users from "../views/users/Users";
-import Mine from "../views/users/mine";
+import Searchresult from "../views/users/searchresult";
 
 const router = createBrowserRouter([
   {
@@ -41,7 +41,7 @@ const router = createBrowserRouter([
     children: [
       { path: "", element: <Navigate to="menu" replace /> },
       { path: "menu", element: <Menu /> },
-      { path: "mine", element: <Mine /> },
+      { path: "searchresult", element: <Searchresult /> },
     ],
   },
 ]);

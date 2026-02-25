@@ -1,0 +1,5 @@
+declare const styles: {
+    .address,.time,.attributes
+};
+
+export default styles;

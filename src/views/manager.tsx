@@ -1,8 +1,6 @@
 import {
   LogoutOutlined,
   SearchOutlined,
-  PlusCircleOutlined,
-  CrownFilled,
   SmileFilled,
   TabletFilled,
 } from '@ant-design/icons';
@@ -16,12 +14,12 @@ import {
   Dropdown,
   Input,
   theme,
-  Empty,
   Drawer,
   Form,
   Row,
   Col,
   Space,
+  Card,
   Modal,
 } from 'antd';
 import React, { useEffect, useState } from 'react';
@@ -94,9 +92,7 @@ const List: React.FC = (pageid) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
   const [editingHotel, setHotelDetail] = useState<HotelItem | null>(null);
-  const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
   const [rejectOpen, setRejectOpen] = useState(false);
-  const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
   const [form] = Form.useForm();
   const state = Form.useWatch('state', form);
 
@@ -111,7 +107,6 @@ const List: React.FC = (pageid) => {
 
 
   const showHotelDrawer = (hotel: HotelItem) => {
-    setDrawerMode('edit');
     setDrawerTitle('酒店信息');
     // console.log('hotellist', hotelList);
     setHotelDetail(hotel);
