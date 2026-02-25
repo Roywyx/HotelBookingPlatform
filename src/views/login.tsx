@@ -40,15 +40,18 @@ export default function Login() {
               console.log(value)
 
               //后续根据接口返回数据判断
-              if (value.userlabel==='manager') {
-                navigate("/manager");
+              if (value.username==='manager') {
+                navigate("/manager?path=/all");
               }
-              else if(value.userlabel==='merchant'){
+              else if(value.username==='merchant'){
                 navigate("/merchant?path=/welcome");
+              }
+              else{
+                navigate("/users");
               }
             }}
           >
-            <ProFormSelect
+            {/* <ProFormSelect
               name="userlabel"
               label="用户类型"
               request={async () => [
@@ -59,7 +62,7 @@ export default function Login() {
                 placeholder: "用户类型",
               }}
               rules={[{ required: true, message: '用户类型' }]}
-            />
+            /> */}
             
             <ProFormText
               name="username"
