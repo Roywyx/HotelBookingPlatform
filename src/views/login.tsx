@@ -46,6 +46,10 @@ export default function Login() {
               else if(value.username==='merchant'){
                 navigate("/merchant?path=/welcome");
               }
+              else if(value.username==='user')
+              {
+                navigate("/users/details/1");
+              }
               else{
                 navigate("/users");
               }

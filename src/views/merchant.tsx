@@ -41,12 +41,13 @@ import type { UploadFile } from 'antd/es/upload/interface';
 import type { Dayjs } from 'dayjs';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import HotelDetails from '../data/hotelDetails.json';
 import HotelFormFields from '../components/HotelFormFields';
 import HotelInfoCard from '../components/HotelInfoCard';
 import AutoPagedList from '../components/AutoPagedList';
+import { getSupabaseClient } from '../lib/supabase';
 
 type HotelItem = {
+  id?: number;
   hotel_id: number;
   name: string;
   name_en: string;
@@ -61,27 +62,6 @@ type HotelItem = {
   room_types?: { type: string; price: string; total: string }[];
 };
 const primaryColor = '#162275';
-
-// 后期接上后端接口后，getCachedHotelDetails函数可以替换为实际的API调用
-// 当前实现会优先使用localStorage中的数据，如果没有则使用json文件中的初始数据
-const getCachedHotelDetails = (): HotelItem[] => {
-  const defaultList = HotelDetails as HotelItem[];
-  if (typeof window === 'undefined') {
-    return defaultList;
-  }
-  const cached = localStorage.getItem('hotel_list');
-  if (cached) {
-    try {
-      const parsed = JSON.parse(cached);
-      if (Array.isArray(parsed)) {
-        return parsed as HotelItem[];
-      }
-    } catch {
-      return defaultList;
-    }
-  }
-  return defaultList;
-};
 
 const buildUploadFileList = (img?: string[]): UploadFile[] => {
   if (!img || img.length === 0) return [];
@@ -169,10 +149,9 @@ const defaultProps = {
 //   );
 // };
 
-const WelcomeContent = () => {
+const WelcomeContent: React.FC<{ hotelList: HotelItem[] }> = ({ hotelList }) => {
   const {Title,Paragraph} = Typography;
   const { Divider } = StatisticCard;
-  const hotelList = getCachedHotelDetails();
   const totalCount = hotelList.length;
   const draftCount = hotelList.filter((hotel) => hotel.state === '0').length;
   const successCount = hotelList.filter((hotel) => hotel.state === '1').length;
@@ -242,22 +221,28 @@ const WelcomeContent = () => {
   );
 };
 
-const AdminContent: React.FC = () => {
-  const [HotelDetails, setHotelDetails] = useState<HotelItem[]>(getCachedHotelDetails);
+type AdminContentProps = {
+  hotelList: HotelItem[];
+  setHotelList: React.Dispatch<React.SetStateAction<HotelItem[]>>;
+};
+
+const AdminContent: React.FC<AdminContentProps> = ({ hotelList, setHotelList }) => {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
   const [editingHotel, setEditingHotel] = useState<HotelItem | null>(null);
   const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [pendingDeleteId, setPendingDeleteId] = useState<number | null>(null);
+  const [pendingDeleteDbId, setPendingDeleteDbId] = useState<number | null>(null);
   const [form] = Form.useForm();
   const [messageApi, contextHolder] = message.useMessage();
   const { Statistic } = StatisticCard;
+  const supabase = getSupabaseClient();
 
   const [activeStatus, setActiveStatus] = useState<string>('all');
   const filteredHotels = activeStatus === 'all'
-    ? HotelDetails
-    : HotelDetails.filter((hotel) => hotel.state === activeStatus);
+    ? hotelList
+    : hotelList.filter((hotel) => hotel.state === activeStatus);
 
   //该函数用于同步表单数据，如果是编辑模式则填充当前酒店信息，如果是创建模式则重置表单
   const syncDrawerForm = (hotel?: HotelItem | null) => {
@@ -272,7 +257,7 @@ const AdminContent: React.FC = () => {
   };
 
 
-  const handleDrawerSubmit = (values: Omit<HotelItem, 'hotel_id'>) => {
+  const handleDrawerSubmit = async (values: Omit<HotelItem, 'hotel_id'>) => {
     const normalizedRoomTypes =
       values.room_types?.map((room) => ({
         type: room.type ?? '',
@@ -289,32 +274,68 @@ const AdminContent: React.FC = () => {
       tags: normalizedTags,
     };
     if (drawerMode === 'edit' && editingHotel) {
-      setHotelDetails((prev) =>
+      if (!supabase) {
+        messageApi.open({ type: 'error', content: 'Supabase 未配置，无法写入。' });
+        return;
+      }
+      const payload = { ...nextValues };
+      const updated = editingHotel.id
+        ? await supabase
+            .from('hotels')
+            .update(payload)
+            .eq('id', editingHotel.id)
+            .select('*')
+            .single()
+        : await supabase
+            .from('hotels')
+            .update(payload)
+            .eq('hotel_id', editingHotel.hotel_id)
+            .select('*')
+            .single();
+      if (updated.error) {
+        messageApi.open({ type: 'error', content: `更新失败: ${updated.error.message}` });
+        return;
+      }
+      if (!updated.data) {
+        messageApi.open({ type: 'error', content: '更新失败: 未找到匹配记录。' });
+        return;
+      }
+      setHotelList((prev) =>
         prev.map((hotel) =>
-          hotel.hotel_id === editingHotel.hotel_id
-            ? { ...hotel, ...nextValues, hotel_id: editingHotel.hotel_id }
+          hotel.hotel_id === updated.data.hotel_id
+            ? { ...hotel, ...(updated.data as HotelItem) }
             : hotel,
         ),
       );
       return;
     }
-    setHotelDetails((prev) => {
-      const nextId =
-        prev.length > 0 ? Math.max(...prev.map((hotel) => hotel.hotel_id)) + 1 : 1;
-      return [
-        ...prev,
-        {
-          hotel_id: nextId,
-          ...nextValues,
-        },
-      ];
-    });
+    if (!supabase) {
+      messageApi.open({ type: 'error', content: 'Supabase 未配置，无法写入。' });
+      return;
+    }
+    const nextId =
+      hotelList.length > 0 ? Math.max(...hotelList.map((hotel) => hotel.hotel_id)) + 1 : 1;
+    const insertPayload = {
+      hotel_id: nextId,
+      ...nextValues,
+      state: (nextValues as HotelItem).state ?? '0',
+      reject_ins: (nextValues as HotelItem).reject_ins ?? '',
+    };
+    const inserted = await supabase
+      .from('hotels')
+      .insert(insertPayload)
+      .select('*')
+      .single();
+    if (inserted.error) {
+      messageApi.open({ type: 'error', content: `新增失败: ${inserted.error.message}` });
+      return;
+    }
+    if (!inserted.data) {
+      messageApi.open({ type: 'error', content: '新增失败: 未返回数据。' });
+      return;
+    }
+    setHotelList((prev) => [...prev, inserted.data as HotelItem]);
   };
-  //当酒店列表发生变化时，将最新的列表数据存储到localStorage中
-  useEffect(() => {
-    if (typeof window === 'undefined') return;
-    localStorage.setItem('hotel_list', JSON.stringify(HotelDetails));
-  }, [HotelDetails]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 112px)', paddingBottom: 52 }}>
@@ -392,24 +413,24 @@ const AdminContent: React.FC = () => {
             setActiveStatus(key);
           },
           items: [
-            { key: 'all', title: '全部', value: HotelDetails.length, total: true },
+            { key: 'all', title: '全部', value: hotelList.length, total: true },
             {
               key: '0',
               status: 'warning',
               title: '审核中',
-              value: HotelDetails.filter((hotel) => hotel.state === '0').length,
+              value: hotelList.filter((hotel) => hotel.state === '0').length,
             },
             {
               key: '1',
               status: 'success',
               title: '审核通过',
-              value: HotelDetails.filter((hotel) => hotel.state === '1').length,
+              value: hotelList.filter((hotel) => hotel.state === '1').length,
             },
             {
               key: '2',
               status: 'error',
               title: '不通过',
-              value: HotelDetails.filter((hotel) => hotel.state === '2').length,
+              value: hotelList.filter((hotel) => hotel.state === '2').length,
             },
 
           ].map((item) => ({
@@ -449,6 +470,7 @@ const AdminContent: React.FC = () => {
                 label: '删除',
                 onClick: () => {
                   setPendingDeleteId(hotel.hotel_id);
+                  setPendingDeleteDbId(hotel.id ?? null);
                   setDeleteOpen(true);
                 },
               },
@@ -462,16 +484,32 @@ const AdminContent: React.FC = () => {
         open={deleteOpen}
         onOk={() => {
           if (pendingDeleteId !== null) {
-            setHotelDetails((prev) =>
-              prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId),
-            );
+            if (!supabase) {
+              messageApi.open({ type: 'error', content: 'Supabase 未配置，无法删除。' });
+              return;
+            }
+            const deleteById = typeof pendingDeleteDbId === 'number';
+            const action = deleteById
+              ? supabase.from('hotels').delete().eq('id', pendingDeleteDbId)
+              : supabase.from('hotels').delete().eq('hotel_id', pendingDeleteId);
+            action.then(({ error }) => {
+              if (error) {
+                messageApi.open({ type: 'error', content: `删除失败: ${error.message}` });
+                return;
+              }
+              setHotelList((prev) =>
+                prev.filter((hotel) => hotel.hotel_id !== pendingDeleteId),
+              );
+            });
           }
           setDeleteOpen(false);
           setPendingDeleteId(null);
+          setPendingDeleteDbId(null);
         }}
         onCancel={() => {
           setDeleteOpen(false);
           setPendingDeleteId(null);
+          setPendingDeleteDbId(null);
         }}
       >
         <p>确认删除该酒店信息吗？此操作不可撤销。</p>
@@ -479,9 +517,9 @@ const AdminContent: React.FC = () => {
     </div>
   );  
 };
-const ListContent = () => {
+const ListContent: React.FC<{ hotelList: HotelItem[] }> = ({ hotelList }) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
-  const publishedHotels = getCachedHotelDetails().filter((hotel) => hotel.state === '1');
+  const publishedHotels = hotelList.filter((hotel) => hotel.state === '1');
   const getListData = (value: Dayjs) => {
     let listData: { type: string; content: string }[] = [];
     switch (value.date()) {
@@ -569,25 +607,8 @@ const ListContent = () => {
 };
 
 export default () => {
-  //如果没有localStorage的本地缓存，则使用json的初始数据。
-  //待连上后端接口
-  const hasHotelData = (() => {
-    if (typeof window === 'undefined') {
-      return HotelDetails.length > 0;
-    }
-    const cached = localStorage.getItem('hotel_list');
-    if (cached) {
-      try {
-        const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) {
-          return parsed.length > 0;
-        }
-      } catch {
-        return HotelDetails.length > 0;
-      }
-    }
-    return HotelDetails.length > 0;
-  })();
+  const [hotelList, setHotelList] = useState<HotelItem[]>([]);
+  const hasHotelData = hotelList.length > 0;
 
   const [pathname, setPathname] = useState(() => {
     if (typeof window === 'undefined') {
@@ -611,6 +632,29 @@ export default () => {
       );
     }
   }, [location.pathname, location.search, navigate]);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true;
+    const run = async () => {
+      try {
+        const { data, error } = await client.from('hotels').select('*');
+        if (!active) return;
+        if (error) {
+          return;
+        }
+        if (Array.isArray(data)) {
+          setHotelList(data as HotelItem[]);
+        }
+      } catch {
+        if (!active) return;
+      }
+    };
+    run();
+    return () => {
+      active = false;
+    };
+  }, []);
 // 如果路由发生变化，则更新pathname并存储到localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -744,13 +788,13 @@ export default () => {
                 ); 
               }
               if (pathname.startsWith('/welcome')) {
-                return <WelcomeContent />;
+                return <WelcomeContent hotelList={hotelList} />;
               }
               if (pathname.startsWith('/admin')) {
-                return <AdminContent />;
+                return <AdminContent hotelList={hotelList} setHotelList={setHotelList} />;
               }
               if (pathname.startsWith('/list')) {
-                return <ListContent />;
+                return <ListContent hotelList={hotelList} />;
               }
             })()}
           </ProLayout>

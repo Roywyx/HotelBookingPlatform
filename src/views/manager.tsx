@@ -24,12 +24,13 @@ import {
 } from 'antd';
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import HotelDetails from '../data/hotelDetails.json';
 import HotelFormFields from '../components/HotelFormFields';
 import HotelInfoCard from '../components/HotelInfoCard';
 import AutoPagedList from '../components/AutoPagedList';
+import { getSupabaseClient } from '../lib/supabase';
 
 type HotelItem = {
+  id?: number;
   hotel_id: number;
   name: string;
   name_en: string;
@@ -72,29 +73,91 @@ const menuRoutes = [
   },
 ];
 
-let defaultList = HotelDetails as HotelItem[];
-const List: React.FC = (pageid) => {
-  const [hotelList, setHotelList] = useState<HotelItem[]>(() => {
-    if (pageid === 'all') {
-      return defaultList;
-    }
-    else if (pageid === 'pending') {
-      return defaultList.filter(hotel => hotel.state === '0');
-    } else if (pageid === 'published') {
-      return defaultList.filter(hotel => hotel.state === '1');
-    } else if (pageid === 'rejected') {
-      return defaultList.filter(hotel => hotel.state === '2');
-    }
-    else {
-      return [];
-    }
-  });
+const filterHotelList = (list: HotelItem[], pageid: string) => {
+  if (pageid === 'all') {
+    return list;
+  }
+  if (pageid === 'pending') {
+    return list.filter((hotel) => hotel.state === '0');
+  }
+  if (pageid === 'published') {
+    return list.filter((hotel) => hotel.state === '1');
+  }
+  if (pageid === 'rejected') {
+    return list.filter((hotel) => hotel.state === '2');
+  }
+  return [];
+};
+
+type ListProps = {
+  pageid: 'all' | 'pending' | 'published' | 'rejected';
+  defaultList: HotelItem[];
+  setDefaultList: React.Dispatch<React.SetStateAction<HotelItem[]>>;
+};
+
+type ListWrapperProps = {
+  defaultList: HotelItem[];
+  setDefaultList: React.Dispatch<React.SetStateAction<HotelItem[]>>;
+};
+
+const List: React.FC<ListProps> = ({ pageid, defaultList, setDefaultList }) => {
+  const [hotelList, setHotelList] = useState<HotelItem[]>(() =>
+    filterHotelList(defaultList, pageid),
+  );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerTitle, setDrawerTitle] = useState('新建酒店');
   const [editingHotel, setHotelDetail] = useState<HotelItem | null>(null);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [form] = Form.useForm();
   const state = Form.useWatch('state', form);
+  const supabase = getSupabaseClient();
+
+  const updateHotelStatus = async (
+    values: HotelItem,
+    nextState: '0' | '1' | '2',
+    rejectIns?: string,
+  ) => {
+    if (!supabase) {
+      console.error('Supabase client not available.');
+      return null;
+    }
+    const payload = {
+      state: nextState,
+      reject_ins: rejectIns ?? '',
+    };
+    if (typeof values.id === 'number') {
+      const { data, error } = await supabase
+        .from('hotels')
+        .update(payload)
+        .eq('id', values.id)
+        .select('*')
+        .single();
+      if (error) {
+        console.error('Supabase update failed:', error.message);
+        return null;
+      }
+      if (!data) {
+        console.error('Supabase update failed: no matching record.');
+        return null;
+      }
+      return data as HotelItem;
+    }
+    const { data, error } = await supabase
+      .from('hotels')
+      .update(payload)
+      .eq('hotel_id', values.hotel_id)
+      .select('*')
+      .single();
+    if (error) {
+      console.error('Supabase update failed:', error.message);
+      return null;
+    }
+    if (!data) {
+      console.error('Supabase update failed: no matching record.');
+      return null;
+    }
+    return data as HotelItem;
+  };
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -114,77 +177,66 @@ const List: React.FC = (pageid) => {
   };
 
   const handlePublish = async () => {
-    const values = await form.validateFields();
-    //后续根据接口返回数据更新酒店状态
-    // console.log('hotelList:', hotelList);
-    const updatedList = defaultList.map(hotel => {
-      if (hotel.hotel_id === values.hotel_id) {
-        return { ...hotel, state: '1', reject_ins: '' };
-      }
-      return hotel;
-    });
-    console.log('Before setHotelList, defaultList:', defaultList);
-
-    // console.log(defaultList===updatedList)
-    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
-
-    defaultList = [...updatedList];
-    console.log('After setHotelList, defaultList:', defaultList);
-
-    handleDrawerClose();
-    // location.pathname = location.pathname; // 刷新当前页面以更新列表显示
+    try {
+      const values = await form.validateFields(['id', 'hotel_id', 'state']);
+      const updated = await updateHotelStatus(values, '1', '');
+      if (!updated) return;
+      const updatedList = defaultList.map((hotel) =>
+        hotel.hotel_id === updated.hotel_id ? { ...hotel, ...updated } : hotel,
+      );
+      setDefaultList(updatedList);
+      setHotelList(filterHotelList(updatedList, pageid));
+      handleDrawerClose();
+    } catch (error) {
+      console.error('Publish failed:', error);
+    }
   };
 
   const handleReject = async () => {
-
-    const values = await form.validateFields();
-    //后续根据接口返回数据更新酒店状态
-    // console.log('hotelList:', hotelList);
-    const updatedList = defaultList.map(hotel => {
-      if (hotel.hotel_id === values.hotel_id) {
-        return { ...hotel, state: '2', reject_ins: values.reject_ins };
-      }
-      return hotel;
-    });
-    console.log('Before setHotelList, defaultList:', defaultList);
-
-    // console.log(defaultList===updatedList)
-    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
-
-    defaultList = [...updatedList];
-    console.log('After setHotelList, defaultList:', defaultList);
-    setRejectOpen(false);
-    handleDrawerClose();
+    try {
+      const values = await form.validateFields(['id', 'hotel_id', 'state', 'reject_ins']);
+      const updated = await updateHotelStatus(values, '2', values.reject_ins);
+      if (!updated) return;
+      const updatedList = defaultList.map((hotel) =>
+        hotel.hotel_id === updated.hotel_id ? { ...hotel, ...updated } : hotel,
+      );
+      setDefaultList(updatedList);
+      setHotelList(filterHotelList(updatedList, pageid));
+      setRejectOpen(false);
+      handleDrawerClose();
+    } catch (error) {
+      console.error('Reject failed:', error);
+    }
   };
   const handleDown = async () => {
-    const values = await form.validateFields();
-    //后续根据接口返回数据更新酒店状态
-    // console.log('hotelList:', hotelList);
-    const updatedList = defaultList.map(hotel => {
-      if (hotel.hotel_id === values.hotel_id) {
-        return { ...hotel, state: '0', reject_ins: '' };
-      }
-      return hotel;
-    });
-    console.log('Before setHotelList, defaultList:', defaultList);
-
-    // console.log(defaultList===updatedList)
-    setHotelList(updatedList.filter(hotel => hotel.state === (pageid === 'all' ? hotel.state : pageid === 'pending' ? '0' : pageid === 'published' ? '1' : pageid === 'rejected' ? '2' : hotel.state)));
-
-    defaultList = [...updatedList];
-    console.log('After setHotelList, defaultList:', defaultList);
-
-    handleDrawerClose();
-    // location.pathname = location.pathname; // 刷新当前页面以更新列表显示
+    try {
+      const values = await form.validateFields(['id', 'hotel_id', 'state']);
+      const updated = await updateHotelStatus(values, '0', '');
+      if (!updated) return;
+      const updatedList = defaultList.map((hotel) =>
+        hotel.hotel_id === updated.hotel_id
+          ? { ...hotel, ...updated, state: '0', reject_ins: '' }
+          : hotel,
+      );
+      setDefaultList(updatedList);
+      setHotelList(filterHotelList(updatedList, pageid));
+      handleDrawerClose();
+    } catch (error) {
+      console.error('Down failed:', error);
+    }
   };
   const handleDrawerClose = () => {
     setDrawerOpen(false);
   };
 
   useEffect(() => {
+    setHotelList(filterHotelList(defaultList, pageid));
+  }, [defaultList, pageid]);
+
+  useEffect(() => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('hotel_list', JSON.stringify(defaultList));
-  }, [hotelList]);
+  }, [defaultList]);
 
   // 二次确认删除对话框设置
   const showModal = () => {
@@ -211,6 +263,9 @@ const List: React.FC = (pageid) => {
         }}
       >
         <Form form={form} layout="vertical" requiredMark>
+          <Form.Item name="id" style={{ display: 'none' }}>
+            <Input readOnly />
+          </Form.Item>
           <Form.Item name="hotel_id" style={{ display: 'none' }}>
             <Input readOnly />
           </Form.Item>
@@ -287,18 +342,22 @@ const List: React.FC = (pageid) => {
     </div>
   );
 };
-const AllList = () => {
-  return List('all');
+const AllList: React.FC<ListWrapperProps> = ({ defaultList, setDefaultList }) => {
+  return <List pageid="all" defaultList={defaultList} setDefaultList={setDefaultList} />;
 };
-const PublishedList = () => {
-  return List('published');
+const PublishedList: React.FC<ListWrapperProps> = ({ defaultList, setDefaultList }) => {
+  return (
+    <List pageid="published" defaultList={defaultList} setDefaultList={setDefaultList} />
+  );
 };
-const PendingList = () => {
-  return List('pending');
+const PendingList: React.FC<ListWrapperProps> = ({ defaultList, setDefaultList }) => {
+  return <List pageid="pending" defaultList={defaultList} setDefaultList={setDefaultList} />;
 };
 
-const RejectedList = () => {
-  return List('rejected');
+const RejectedList: React.FC<ListWrapperProps> = ({ defaultList, setDefaultList }) => {
+  return (
+    <List pageid="rejected" defaultList={defaultList} setDefaultList={setDefaultList} />
+  );
 };
 
 const defaultProps = {
@@ -348,6 +407,7 @@ const SearchInput = () => {
 export default function Manager() {
   //如果没有localStorage的本地缓存，则使用json的初始数据。
   //待连上后端接口后，根据接口返回数据更新HotelData的值
+  const [defaultList, setDefaultList] = useState<HotelItem[]>([]);
 
   const [pathname, setPathname] = useState(() => {
     if (typeof window === 'undefined') {
@@ -371,6 +431,31 @@ export default function Manager() {
       );
     }
   }, [location.pathname, location.search, navigate]);
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) return;
+    let active = true;
+    const run = async () => {
+      try {
+        const { data, error } = await client.from('hotels').select('*');
+        if (!active) return;
+        if (error) {
+          console.error('Supabase fetch failed:', error.message);
+          return;
+        }
+        if (Array.isArray(data)) {
+          setDefaultList(data as HotelItem[]);
+        }
+      } catch (error: unknown) {
+        if (!active) return;
+        console.error('Supabase fetch error:', error);
+      }
+    };
+    run();
+    return () => {
+      active = false;
+    };
+  }, []);
   // 如果路由发生变化，则更新pathname并存储到localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -489,16 +574,24 @@ export default function Manager() {
           >
             {(() => {
               if (pathname.startsWith('/all')) {
-                return <AllList />;
+                return (
+                  <AllList defaultList={defaultList} setDefaultList={setDefaultList} />
+                );
               }
               if (pathname.startsWith('/published')) {
-                return <PublishedList />;
+                return (
+                  <PublishedList defaultList={defaultList} setDefaultList={setDefaultList} />
+                );
               }
               if (pathname.startsWith('/pending')) {
-                return <PendingList />;
+                return (
+                  <PendingList defaultList={defaultList} setDefaultList={setDefaultList} />
+                );
               }
               if (pathname.startsWith('/rejected')) {
-                return <RejectedList />;
+                return (
+                  <RejectedList defaultList={defaultList} setDefaultList={setDefaultList} />
+                );
               }
             })()}
           </ProLayout>

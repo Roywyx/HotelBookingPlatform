@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@ant-design/pro-components": "^2.8.10",
+    "@supabase/supabase-js": "^2.97.0",
     "amfe-flexible": "^2.2.1",
     "antd": "^5.29.3",
     "antd-mobile": "^5.42.3",
