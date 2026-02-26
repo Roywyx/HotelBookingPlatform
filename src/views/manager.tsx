@@ -38,6 +38,7 @@ type HotelItem = {
   time: string;
   tags?: string[];
   state: string;
+  score: string;
   introduce?: string;
   reject_ins?: string;
   room_types?: { type: string; price: string; total: string }[];

@@ -29,7 +29,7 @@ import {
   Card,
   Progress,
   Modal,
-  message, 
+  message,
 } from 'antd';
 import type { BadgeProps, CalendarProps } from 'antd';
 import type { StatisticProps } from '@ant-design/pro-components';
@@ -53,6 +53,12 @@ type HotelItem = {
   introduce?: string;
   reject_ins?: string;
   room_types?: { type: string; price: string; total: string }[];
+
+  minprice: string;
+  score: number;
+  collectLen: string;
+  commitsLen: number;
+  shortintroduce: string;
 };
 const primaryColor = '#162275';
 
@@ -205,7 +211,7 @@ const WelcomeContent = () => {
   const draftCount = hotelList.filter((hotel) => hotel.state === '0').length;
   const successCount = hotelList.filter((hotel) => hotel.state === '1').length;
   const errorCount = hotelList.filter((hotel) => hotel.state === '2').length;
-    return (
+  return (
     <StatisticCard.Group>
       <StatisticCard
         statistic={{
@@ -261,7 +267,7 @@ const AdminContent: React.FC = () => {
   const filteredHotels = activeStatus === 'all'
     ? HotelDetails
     : HotelDetails.filter((hotel) => hotel.state === activeStatus);
-  
+
   const pagedHotels = filteredHotels.slice(
     (currentPage - 1) * pageSize,
     currentPage * pageSize,
@@ -287,7 +293,7 @@ const AdminContent: React.FC = () => {
       const perCard = Math.max(1, Math.ceil(cardHeight));
       const full = Math.floor(height / perCard);
       const remainder = height - full * perCard;
-      const nextSize = Math.max(1, remainder >=  perCard ? full + 1 : full);
+      const nextSize = Math.max(1, remainder >= perCard ? full + 1 : full);
       setPageSize(nextSize);
       setCurrentPage((prev) => {
         const maxPage = Math.max(1, Math.ceil(filteredHotels.length / nextSize));
@@ -420,14 +426,14 @@ const AdminContent: React.FC = () => {
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - 112px)', paddingBottom: 52 }}>
       {contextHolder}
       <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-        <FloatButton 
-          icon={<PlusCircleOutlined style={{ display: 'flex',alignItems: 'center'}} />} 
+        <FloatButton
+          icon={<PlusCircleOutlined style={{ display: 'flex', alignItems: 'center' }} />}
           type="primary"
           style={{
-          insetInlineEnd: 24,
-          bottom: '20vh',
-          width: 45,
-          height: 45,
+            insetInlineEnd: 24,
+            bottom: '20vh',
+            width: 45,
+            height: 45,
           }}
           tooltip={<div>新建酒店</div>}
           onClick={showDrawer}
@@ -524,7 +530,7 @@ const AdminContent: React.FC = () => {
                       </Button>
                       <Button
                         type="text"
-                        style={{ color: '#162275', padding: 10}}
+                        style={{ color: '#162275', padding: 10 }}
                         onClick={() => {
                           showModal(hotel.hotel_id);
                         }}
@@ -548,7 +554,7 @@ const AdminContent: React.FC = () => {
           paddingTop: 16,
         }}
       >
-          
+
         <Pagination
           align="center"
           current={currentPage}
@@ -569,7 +575,7 @@ const AdminContent: React.FC = () => {
         <p>确认删除该酒店信息吗？此操作不可撤销。</p>
       </Modal>
     </div>
-  );  
+  );
 };
 const ListContent = () => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -633,21 +639,21 @@ const ListContent = () => {
       <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
         {publishedHotels.map((hotel) => (
           <Col span={24} key={hotel.hotel_id}>
-            <HotelCard 
-            hotel={hotel} 
-            showStatus={false}
-            extra={
-              <Button
-                type="text"
-                style={{ color: '#162275'}}
-                onClick={() => {
-                  setExpandedId((prev) =>
-                    prev === hotel.hotel_id ? null : hotel.hotel_id,
-                  );
-                }}
-              >查看详情
-              </Button>
-            } />
+            <HotelCard
+              hotel={hotel}
+              showStatus={false}
+              extra={
+                <Button
+                  type="text"
+                  style={{ color: '#162275' }}
+                  onClick={() => {
+                    setExpandedId((prev) =>
+                      prev === hotel.hotel_id ? null : hotel.hotel_id,
+                    );
+                  }}
+                >查看详情
+                </Button>
+              } />
             {expandedId === hotel.hotel_id ? (
               <div style={{ marginTop: 12 }}>
                 <Calendar cellRender={cellRender} />
@@ -703,7 +709,7 @@ export default () => {
       );
     }
   }, [location.pathname, location.search, navigate]);
-// 如果路由发生变化，则更新pathname并存储到localStorage
+  // 如果路由发生变化，则更新pathname并存储到localStorage
   useEffect(() => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('merchant_pathname', pathname);
@@ -809,7 +815,7 @@ export default () => {
             onMenuHeaderClick={() => {
               setPathname('/welcome');
             }}
-            
+
             menuItemRender={(item, dom) => (
               <div
                 onClick={() => {
@@ -822,7 +828,7 @@ export default () => {
           >
             {(() => {
               if (!hasHotelData) {
-                return(
+                return (
                   <Empty description="暂无数据">
                     <Button
                       type="primary"
@@ -833,7 +839,7 @@ export default () => {
                       新建酒店
                     </Button>
                   </Empty>
-                ); 
+                );
               }
               if (pathname.startsWith('/welcome')) {
                 return <WelcomeContent />;

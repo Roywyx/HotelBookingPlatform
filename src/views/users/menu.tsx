@@ -58,10 +58,13 @@ const Searchcard: React.FC<SearchCardProps> = ({ cardid }) => {
 
   const navigate = useNavigate();
   const [form] = Form.useForm();
-  const [val, setVal] = useState<[Date, Date] | null>(() => [
+  const [timeduring, setVal] = useState<[Date, Date] | null>(() => [
     dayjs().subtract(0, 'day').toDate(),
     dayjs().add(2, 'day').toDate(),
   ])
+
+  form.setFieldsValue({ timeduring: timeduring });
+
   const Getsearch = () => {
     // console.log('Getsearch')
     navigate('/users/searchresult');
@@ -71,8 +74,10 @@ const Searchcard: React.FC<SearchCardProps> = ({ cardid }) => {
   const [priceVisible, setPriceVisible] = useState(false);
   const [starVisible, setStarVisible] = useState(false);
   const [priceRange, setPriceRange] = useState<[number, number]>([0, 1000]);
+
   const [starValue, setStarValue] = useState<number>(0);
 
+  form.setFieldsValue({ price: priceRange });
   const Citydata = () => {
     const citys = Citys as CityItem[];
     // console.log(citys);
@@ -101,6 +106,7 @@ const Searchcard: React.FC<SearchCardProps> = ({ cardid }) => {
         form={form}
         onFinish={(values) => {
           console.log('onFinish', values);
+          localStorage.setItem('search_request', JSON.stringify(values));
           Getsearch()
         }}
         footer={
@@ -130,15 +136,16 @@ const Searchcard: React.FC<SearchCardProps> = ({ cardid }) => {
             <Input placeholder='位置/品牌/酒店' />
           </Form.Item>
         </div>
-        <Form.Item>
+        <Form.Item
+          name='timeduring'>
           <div
             onClick={() => {
               setVisible2(true);
             }}
             style={{ cursor: 'pointer' }}
           >
-            {val
-              ? `${dayjs(val[0]).format('MM月DD日')} - ${dayjs(val[1]).format(
+            {timeduring
+              ? `${dayjs(timeduring[0]).format('MM月DD日')} - ${dayjs(timeduring[1]).format(
                 'MM月DD日',
               )}`
               : '请选择日期'}
@@ -150,11 +157,13 @@ const Searchcard: React.FC<SearchCardProps> = ({ cardid }) => {
               selectionMode='range'
               onClose={() => setVisible2(false)}
               onMaskClick={() => setVisible2(false)}
-              onConfirm={val => {
-                // console.log(val);
+              onConfirm={timeduring => {
+                // console.log(timeduring);
                 setVisible2(false);
                 // update local state so UI reflects selection
-                setVal(val as [Date, Date]);
+                setVal(timeduring as [Date, Date]);
+
+                form.setFieldsValue({ timeduring: timeduring });
               }}
             />
           </div>
