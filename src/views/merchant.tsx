@@ -34,6 +34,7 @@ import {
   Statistic,
   Typography,
   Flex,
+  Skeleton,
 } from 'antd';
 import type { BadgeProps, CalendarProps,FlexProps } from 'antd';
 import type { StatisticProps } from '@ant-design/pro-components';
@@ -614,6 +615,7 @@ const ListContent: React.FC<{ hotelList: HotelItem[] }> = ({ hotelList }) => {
 
 export default () => {
   const [hotelList, setHotelList] = useState<HotelItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const hasHotelData = hotelList.length > 0;
 
   const [pathname, setPathname] = useState(() => {
@@ -652,8 +654,10 @@ export default () => {
         if (Array.isArray(data)) {
           setHotelList(data as HotelItem[]);
         }
+        setLoading(false);
       } catch {
         if (!active) return;
+        setLoading(false);
       }
     };
     run();
@@ -779,6 +783,13 @@ export default () => {
             )}
           >
             {(() => {
+              if (loading) {
+                return (
+                  <div style={{ padding: 24 }}>
+                    <Skeleton active paragraph={{ rows: 6 }} />
+                  </div>
+                );
+              }
               if (!hasHotelData) {
                 return (
                   <Empty description="暂无数据">
