@@ -60,6 +60,12 @@ type HotelItem = {
   introduce?: string;
   reject_ins?: string;
   room_types?: { type: string; price: string; total: string }[];
+
+  minprice: string;
+  score: number;
+  collectLen: string;
+  commitsLen: number;
+  shortintroduce: string;
 };
 const primaryColor = '#162275';
 
@@ -346,10 +352,10 @@ const AdminContent: React.FC<AdminContentProps> = ({ hotelList, setHotelList }) 
           icon={<PlusCircleOutlined style={{ display: 'flex',alignItems: 'center'}} />} 
           type="primary"
           style={{
-          insetInlineEnd: 24,
-          bottom: '20vh',
-          width: 45,
-          height: 45,
+            insetInlineEnd: 24,
+            bottom: '20vh',
+            width: 45,
+            height: 45,
           }}
           tooltip={<div>新建酒店</div>}
           onClick={() => {
@@ -515,7 +521,7 @@ const AdminContent: React.FC<AdminContentProps> = ({ hotelList, setHotelList }) 
         <p>确认删除该酒店信息吗？此操作不可撤销。</p>
       </Modal>
     </div>
-  );  
+  );
 };
 const ListContent: React.FC<{ hotelList: HotelItem[] }> = ({ hotelList }) => {
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -761,7 +767,7 @@ export default () => {
             onMenuHeaderClick={() => {
               setPathname('/welcome');
             }}
-            
+
             menuItemRender={(item, dom) => (
               <div
                 onClick={() => {
@@ -774,7 +780,7 @@ export default () => {
           >
             {(() => {
               if (!hasHotelData) {
-                return(
+                return (
                   <Empty description="暂无数据">
                     <Button
                       type="primary"
@@ -785,7 +791,7 @@ export default () => {
                       新建酒店
                     </Button>
                   </Empty>
-                ); 
+                );
               }
               if (pathname.startsWith('/welcome')) {
                 return <WelcomeContent hotelList={hotelList} />;

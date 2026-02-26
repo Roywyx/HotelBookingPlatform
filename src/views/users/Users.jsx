@@ -10,14 +10,20 @@ const Header = () => {
           background: "#ffffff",
           textAlign: "center",
           display: "flex",
-          padding: "3px",
           alignItems: "center",
           justifyContent: "center",
           boxShadow: " 0px 9px 30px 3px rgb(0 0 0 / 15%)",
           borderRadius: "10px 10px 0 0",
+          width: "100%",
+          position: "sticky",
+          height: "22px",
+          top: "5px",
         }}
       >
-        <LeftOutlined onClick={() => navigate(-1)} style={{ fontSize: "16px", color: "#000000" }} />
+        <LeftOutlined
+          onClick={() => navigate(-1)}
+          style={{ fontSize: "16px", color: "#000000" }}
+        />
         <span style={{ fontSize: "16px", fontWeight: "bold", flex: 1 }}>
           易宿酒店预订平台
         </span>
@@ -30,7 +36,14 @@ export default function Users() {
   return (
     <div>
       <Header />
-      <div style={{ padding: "10px" }}>
+      <div
+        style={{
+          width: "100%",
+          background: "rgb(0,0,0,%)",
+          overflow: "auto",
+          position: "relative",
+        }}
+      >
         <Outlet />
       </div>
     </div>

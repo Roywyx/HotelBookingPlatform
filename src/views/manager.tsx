@@ -43,6 +43,11 @@ type HotelItem = {
   introduce?: string;
   reject_ins?: string;
   room_types?: { type: string; price: string; total: string }[];
+  minprice: string;
+  score: number;
+  collectLen: string;
+  commitsLen: number;
+  shortintroduce: string;
 };
 const primaryColor = '#162275';
 

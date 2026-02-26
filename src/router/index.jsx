@@ -9,8 +9,9 @@ import Merchant from "../views/merchant";
 import Menu from "../views/users/menu";
 import Users from "../views/users/Users";
 import Searchresult from "../views/users/searchresult";
-import Details from "../views/users/hoteldetails";
+import HotelDetail from "../views/users/hotelDetail";
 
+HotelDetail
 const router = createBrowserRouter([
   {
     path: "/",
@@ -43,7 +44,8 @@ const router = createBrowserRouter([
       { path: "", element: <Navigate to="menu" replace /> },
       { path: "menu", element: <Menu /> },
       { path: "searchresult", element: <Searchresult /> },
-      { path: "details/:hotelId", element: <Details /> },
+      { path: "hotelDetail/:hotelid", element: <HotelDetail /> },
+
     ],
   },
 ]);
