@@ -9,7 +9,7 @@ import Merchant from "../views/merchant";
 import Menu from "../views/users/menu";
 import Users from "../views/users/Users";
 import Searchresult from "../views/users/searchresult";
-import HotelDetail from "../views/users/hotelDetail";
+import HotelDetail from "../views/users/hoteldetails";
 
 HotelDetail
 const router = createBrowserRouter([

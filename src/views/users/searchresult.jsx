@@ -1,19 +1,35 @@
 import { Dropdown, Tag, Selector } from "antd-mobile";
 import React from "react";
-import HotelDetails from "../../data/hotelDetails.json";
+// import HotelDetails from "../../data/hotelDetails.json";
+
+import { getSupabaseClient } from "../../lib/supabase";
 import Citys from "../../data/city.json";
 import dayjs from "dayjs";
 import { RightOutline } from "antd-mobile-icons";
 import { useNavigate } from "react-router-dom";
 const citylist = Citys[2].data;
-const HotelList = HotelDetails.map((Hotelitem) => {
-  return Hotelitem;
-});
 
-const SerachList = () => {
+const supabase = getSupabaseClient();
+async function getHotellist() {
+  const { data, error } = await supabase.from("hotels").select("*").eq("state", '1');;
+  if (error) {
+    console.error(error);
+    return error;
+  } else {
+    console.log("data", data);
+    return data;
+  }
+}
+
+const HotelDetails=await getHotellist()
+// const HotelList = HotelDetails.map((Hotelitem) => {
+//   return Hotelitem;
+// });
+
+const SerachList = ()=> {
   const Navigate = useNavigate();
-  // console.log('HotelDetails',HotelDetails)
-  // console.log('HotelList',HotelList);
+  console.log("SerachListHotelDetails", HotelDetails);
+
   return (
     <div style={{ marginTop: "15px" }}>
       {HotelDetails.map((hotel) => {
